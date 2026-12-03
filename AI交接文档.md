@@ -5,6 +5,7 @@
 > 项目目录：`E:\德院\大四\bduan\LexGuard-AI`
 > 配套文件：`00_项目任务清单.md`（10 阶段、134 项总台账）、`04_产品定位.md`、`AGENTS.md`、`07_PRD_v1.0.md`、`项目文件说明.md`
 > 版本库：2026-12-03 已初始化 Git，基线提交 `a908689`（118 个文件），可回滚；`.venv/`、`__pycache__/`、密钥文件由 `.gitignore` 排除，密钥未入库（已用 `git grep` 扫描确认）。
+> 远程仓库：`git@github.com:Beautyle3/LexGuard-AI.git`（https://github.com/Beautyle3/LexGuard-AI），`main` 已于 2026-12-03 推送，当前为公开仓库；放入真实合同前必须先改私有。
 > 旧版交接文档已于 2026-12-03 清理，仅保留本文件。
 
 ---
@@ -123,7 +124,8 @@
 
 - `prototype/lexguard-ai/`：纯静态 HTML/CSS/JS 高保真原型（`index.html`、`styles.css`、`app.js`、`api.js`、`mock.js`），用于演示与作品集展示，不参与 Python 主流程。
 - `.gitignore`：排除 `__pycache__/`、`*.py[cod]`、`.venv/`、`.env*`、`*.key`、`.screenshots/`、`node_modules/`、`dist/` 等，密钥文件不得入库。
-- 版本库：`main` 分支，基线提交 `a908689`；第二个提交 `b8f2672` 修正了 `AGENTS.md` 中“项目没有 Git”的过时说明。
+- 版本库：`main` 分支，基线提交 `a908689`；`b8f2672` 修正 `AGENTS.md` 中“项目没有 Git”的过时说明，`532155d` 为本文件 v2.2。
+- 远程：`origin` = `git@github.com:Beautyle3/LexGuard-AI.git`，SSH 密钥登录（`id_ed25519`，已在 GitHub 账号 Beautyle3 登记）；HTTPS 密码方式已被 GitHub 禁用，不要再用。
 - **2026-12-03 清理记录**：删除 `app/__pycache__/`、空的 `.screenshots/.tmp`、`.trae-html-share-packages/`（Trae 分享包），以及 `app/` 下 4 个早期手工样本（`合同A-正常版.docx`、`合同B-风险版.docx`、`干净合同.docx`、`边界合同.docx`，已移入回收站）。功能由 `tests/` 下 40 份正式测试集覆盖，清理后 `rules_selftest.py` 仍为 34/34、`audit_selftest.py` 仍为 5/5。
 
 ---
@@ -500,10 +502,12 @@ git status
 git diff
 git add -A
 git commit -m "feat: 说明本次改了什么"
+git push
 git log --oneline
 git checkout -- app/app.py        # 撤销单个文件的未提交改动
 ```
 
+- 远程：`origin` = `git@github.com:Beautyle3/LexGuard-AI.git`，首次推送已用 `git push -u origin main` 建立跟踪，之后直接 `git push`。
 - 基线：`a908689`。误改无法挽回时，用 `git checkout a908689 -- <文件>` 取回基线版本。
 - 提交前确认 `git status` 里没有出现密钥、`.venv/`、`__pycache__/`。
 

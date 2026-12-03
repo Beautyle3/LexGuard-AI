@@ -79,6 +79,7 @@ MVP 只审三类条款：付款、交付验收、违约责任。
 - 模型输出通过 JSON 校验，不等于审查判断正确，必须有测试集验证。
 - 不要删除、覆盖或移动用户已有文件。修改前先读；重要改动先备份。
 - 项目已于 2026-12-03 初始化 Git 并建立基线提交 `a908689`，可回滚到该基线；`.venv/`、`__pycache__/` 与密钥文件由 `.gitignore` 排除，不在版本库内。
+- 远程仓库：`git@github.com:Beautyle3/LexGuard-AI.git`（https://github.com/Beautyle3/LexGuard-AI），`main` 分支已推送；日常改动用 `git add -A` → `git commit` → `git push`。仓库当前为公开，涉及真实合同前必须先改私有。
 
 ## 运行与验证
 
