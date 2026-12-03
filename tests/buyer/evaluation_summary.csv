@@ -1,0 +1,11 @@
+﻿file,clause_type,party,expected,actual,match,error
+C01.docx,付款,buyer,高风险,高风险,是,
+C02.docx,付款,buyer,高风险,高风险,是,
+C03.docx,付款,buyer,可谈点,可谈点,是,
+C04.docx,付款,buyer,无风险,可谈点,否,
+C05.docx,验收,buyer,高风险,高风险,是,
+C06.docx,验收,buyer,高风险,高风险,是,
+C07.docx,验收,buyer,无风险,可谈点,否,
+C08.docx,违约,buyer,高风险,可谈点,否,
+C09.docx,违约,buyer,高风险,高风险,是,
+C10.docx,违约,buyer,无风险,可谈点,否,

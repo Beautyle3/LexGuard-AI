@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "confirmed": true,
+  "annotator": "用户确认（2026-12-03）",
+  "annotated_at": "2026-12-03",
+  "note": "用户已确认候选标注。文件名仍含预期等级提示，存在提示偏差，论文中需说明。",
+  "labels": [
+    {
+      "file": "01_高风险_预付款无期限_验收模糊_尾款90.docx",
+      "expected_level": "高风险",
+      "key_risks": ["预付款未约定具体期限", "验收只写及时", "尾款90日超过60日"],
+      "confirmed": true
+    },
+    {
+      "file": "02_高风险_尾款120日.docx",
+      "expected_level": "高风险",
+      "key_risks": ["预付款未约定具体期限", "验收只写及时", "尾款120日超过60日"],
+      "confirmed": true
+    },
+    {
+      "file": "03_高风险_验收只写及时_尾款30.docx",
+      "expected_level": "高风险",
+      "key_risks": ["验收只写及时，不可执行", "预付款和尾款期限明确"],
+      "confirmed": true
+    },
+    {
+      "file": "04_高风险_预付款无期限_尾款45.docx",
+      "expected_level": "高风险",
+      "key_risks": ["预付款未约定具体期限", "验收只写及时", "尾款45日属于可谈点"],
+      "confirmed": true
+    },
+    {
+      "file": "05_高风险_验收只写尽快_尾款30.docx",
+      "expected_level": "高风险",
+      "key_risks": ["验收只写尽快，不可执行", "预付款和尾款期限明确"],
+      "confirmed": true
+    },
+    {
+      "file": "06_干净_预付款5日_验收5日_尾款15.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "07_干净_预付款10日_验收10日_尾款30.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "08_干净_预付款3日_验收5日_尾款30.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "09_边界_尾款31日.docx",
+      "expected_level": "可谈点",
+      "key_risks": ["尾款31日刚超过30日"],
+      "confirmed": true
+    },
+    {
+      "file": "10_边界_尾款60日.docx",
+      "expected_level": "可谈点",
+      "key_risks": ["尾款60日仍在上限内"],
+      "confirmed": true
+    }
+  ]
+}

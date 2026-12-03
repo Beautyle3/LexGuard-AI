@@ -1,0 +1,15 @@
+{
+  "total": 10,
+  "accuracy": 1.0,
+  "high_risk": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "tn": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positive_rate": 0.0
+  },
+  "clean_contract_false_positive": 0,
+  "labels_path": "E:\\德院\\大四\\bduan\\LexGuard-AI\\tests\\labels.json"
+}

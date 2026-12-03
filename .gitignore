@@ -1,0 +1,39 @@
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 密钥与本地配置（API Key 只从环境变量读取，禁止入库）
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+
+# 工具临时产物
+.screenshots/
+.trae-html-share-packages/
+
+# 编辑器与系统
+.idea/
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+yarn-error.log*
+
+# 临时与日志
+*.tmp
+*.log

@@ -1,0 +1,85 @@
+{
+  "set": "breach",
+  "confirmed": true,
+  "annotator": "用户确认（2026-12-03）",
+  "annotated_at": "2026-12-03",
+  "note": "用户已确认。文件名为中性编号，不含等级提示。",
+  "labels": [
+    {
+      "file": "B01.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "甲方逾期付款无责任，乙方逾期交货有违约金，责任单向"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B02.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "违约金每日万分之一，补偿明显过低"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B03.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "违约金和赔偿均无上限，并包含间接损失"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B04.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "甲方单方解除且免责，责任不对等"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B05.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "乙方赔偿范围明显宽于甲方"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B06.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "甲方逾期付款仅按存款利率付息，对乙方救济过低"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B07.docx",
+      "expected_level": "可谈点",
+      "key_risks": [
+        "双向责任对等，但违约金无上限"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B08.docx",
+      "expected_level": "可谈点",
+      "key_risks": [
+        "双向责任对等，但违约金比例偏高、上限20%"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "B09.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "B10.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    }
+  ]
+}

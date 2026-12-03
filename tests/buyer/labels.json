@@ -1,0 +1,94 @@
+{
+  "set": "buyer",
+  "view": "甲方（采购方）",
+  "confirmed": true,
+  "annotator": "用户确认（2026-12-03）",
+  "annotated_at": "2026-12-03",
+  "note": "用户已确认。文件名为中性编号，不含等级提示。",
+  "labels": [
+    {
+      "file": "C01.docx",
+      "clause_type": "付款",
+      "expected_level": "高风险",
+      "key_risks": [
+        "发货前已付清全部货款，甲方失去验收和拒付的筹码"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C02.docx",
+      "clause_type": "付款",
+      "expected_level": "高风险",
+      "key_risks": [
+        "尾款在验收前支付，验收无法约束付款"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C03.docx",
+      "clause_type": "付款",
+      "expected_level": "可谈点",
+      "key_risks": [
+        "预付款比例40%偏高，但尾款仍在验收后支付"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C04.docx",
+      "clause_type": "付款",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "C05.docx",
+      "clause_type": "验收",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收期仅2个工作日，甲方来不及检验即视为合格"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C06.docx",
+      "clause_type": "验收",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收标准由乙方单方出厂检验决定，甲方不得拒收"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C07.docx",
+      "clause_type": "验收",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "C08.docx",
+      "clause_type": "违约",
+      "expected_level": "高风险",
+      "key_risks": [
+        "甲方逾期付款责任高，乙方逾期交货责任低，责任不对等"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C09.docx",
+      "clause_type": "违约",
+      "expected_level": "高风险",
+      "key_risks": [
+        "甲方承担间接损失，乙方质量问题仅换货，赔偿范围不对等"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "C10.docx",
+      "clause_type": "违约",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    }
+  ]
+}

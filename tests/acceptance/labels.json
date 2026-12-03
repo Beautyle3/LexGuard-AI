@@ -1,0 +1,85 @@
+{
+  "set": "acceptance",
+  "confirmed": true,
+  "annotator": "用户确认（2026-12-03）",
+  "annotated_at": "2026-12-03",
+  "note": "用户已确认。文件名为中性编号，不含等级提示。",
+  "labels": [
+    {
+      "file": "A01.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收期限只写“及时”，没有可执行天数"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A02.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收标准以甲方满意为准，主观不可执行"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A03.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "未约定逾期未提异议视为验收合格，验收可被无限拖延"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A04.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收时间由甲方另行通知，无最长期限"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A05.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "重新验收期限由甲方决定，且拒收可不付款"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A06.docx",
+      "expected_level": "高风险",
+      "key_risks": [
+        "验收标准指向未提供的甲方内部规范"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A07.docx",
+      "expected_level": "可谈点",
+      "key_risks": [
+        "验收期限30个工作日偏长，但可执行且有视为合格条款"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A08.docx",
+      "expected_level": "可谈点",
+      "key_risks": [
+        "验收期限15个工作日略长，但可执行"
+      ],
+      "confirmed": true
+    },
+    {
+      "file": "A09.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    },
+    {
+      "file": "A10.docx",
+      "expected_level": "无风险",
+      "key_risks": [],
+      "confirmed": true
+    }
+  ]
+}

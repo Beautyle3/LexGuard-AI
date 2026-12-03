@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LexGuard AI · 合同初筛原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-screen="upload">
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0Z"/><path d="m19 7-3 6a3 3 0 0 0 6 0Z"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c5 0 9 4 10 7a12.4 12.4 0 0 1-2.4 3.4"/><path d="M6.6 6.6C3.9 8.4 2.4 11 2 12c1 3 5 7 10 7a11 11 0 0 0 4.2-.8"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">LG</div>
+        <div>
+          <div class="brand-name">LexGuard AI</div>
+          <div class="brand-sub">合同初筛 · 交互原型</div>
+        </div>
+      </div>
+
+      <div class="nav-label">审查流程</div>
+      <nav class="nav" aria-label="原型页面导航">
+        <a href="#upload" data-nav="upload"><span>01</span>上传合同</a>
+        <a href="#parse" data-nav="parse"><span>02</span>解析与核对</a>
+        <a href="#overview" data-nav="overview"><span>03</span>风险总览</a>
+        <a href="#detail" data-nav="detail"><span>04</span>风险详情</a>
+        <a href="#coverage" data-nav="coverage"><span>05</span>未审查声明</a>
+        <a href="#party" data-nav="party"><span>06</span>立场对比</a>
+        <a href="#clean" data-nav="clean"><span>07</span>干净合同</a>
+      </nav>
+
+      <div class="sidebar-note">
+        <div class="note-title">原型说明</div>
+        <p>仅演示付款、交付验收、违约责任三类条款。</p>
+        <p>数据为合成示例，不连接真实模型。</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="topline">
+        <span>LexGuard AI / 合同初筛</span>
+        <span class="topline-status">演示数据 · 非真实审查</span>
+      </div>
+
+      <!-- 01 上传 -->
+      <section class="screen is-active" data-screen="upload">
+        <header class="page-head reveal">
+          <div class="eyebrow">STEP 01 / 上传</div>
+          <h1>盖章前，先看清<br>真正影响业务的三类条款。</h1>
+          <p class="lead">面向没有专职法务的中小企业。上传 DOCX 或文本型 PDF，先做三项机械核对，再审查付款、交付验收、违约责任。</p>
+        </header>
+
+        <div class="upload-grid">
+          <div class="panel upload-panel reveal delay-1">
+            <div class="panel-head">
+              <span class="panel-kicker">合同文件</span>
+              <span class="micro">支持 .docx / 文本型 .pdf</span>
+            </div>
+            <div class="dropzone" id="dropzone">
+              <div class="drop-icon"><svg class="icon icon-24"><use href="#i-upload"></use></svg></div>
+              <div class="drop-title">拖入合同，或选择文件</div>
+              <p class="drop-sub">扫描件、图片型 PDF 会被拦截；不做 OCR。</p>
+              <div class="drop-actions">
+                <button class="btn btn-secondary" type="button" id="pick-sample">选择示例合同</button>
+                <button class="btn btn-ghost" type="button" id="pick-file">从本机选择</button>
+              </div>
+              <input type="file" id="file-input" accept=".docx,.pdf" hidden>
+            </div>
+
+            <div class="file-row is-hidden" id="file-row">
+              <div class="file-icon"><svg class="icon"><use href="#i-file"></use></svg></div>
+              <div class="file-meta">
+                <strong id="file-name">设备采购合同_示例.docx</strong>
+                <span id="file-size">48 KB · 本地解析，不上传文件</span>
+              </div>
+              <button class="text-btn" type="button" id="clear-file">移除</button>
+            </div>
+
+            <button class="btn btn-primary btn-wide" type="button" id="start-review" disabled>
+              开始检查
+              <svg class="icon"><use href="#i-arrow"></use></svg>
+            </button>
+            <p class="fineprint">演示原型不会真正上传文件，也不会调用模型。</p>
+          </div>
+
+          <aside class="panel scope-panel reveal delay-2">
+            <div class="panel-head">
+              <span class="panel-kicker">审查范围</span>
+              <span class="micro">V1.0 · 三类</span>
+            </div>
+
+            <div class="scope-list">
+              <div class="scope-item">
+                <span class="scope-num">01</span>
+                <div><strong>付款</strong><p>预付款、尾款、账期与付款前提。</p></div>
+              </div>
+              <div class="scope-item">
+                <span class="scope-num">02</span>
+                <div><strong>交付验收</strong><p>验收标准、验收期限、拒收与整改。</p></div>
+              </div>
+              <div class="scope-item">
+                <span class="scope-num">03</span>
+                <div><strong>违约责任</strong><p>逾期、质量责任、赔偿范围与上限。</p></div>
+              </div>
+            </div>
+
+            <div class="party-block">
+              <div class="party-label">我方身份</div>
+              <div class="segmented" role="group" aria-label="我方身份">
+                <button type="button" class="seg is-active" data-party="seller">乙方 · 供方</button>
+                <button type="button" class="seg" data-party="buyer">甲方 · 采购方</button>
+              </div>
+              <p class="party-hint" id="party-hint">默认按供方视角判断：谁收款、谁交货、谁承担逾期责任。</p>
+            </div>
+
+            <div class="scope-foot">
+              <svg class="icon"><use href="#i-eye-off"></use></svg>
+              <p>只审三类，不覆盖保密、知识产权、争议解决等条款。未审查不代表没有风险。</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 02 解析与核对 -->
+      <section class="screen" data-screen="parse">
+        <header class="page-head reveal">
+          <div class="eyebrow">STEP 02 / 解析与核对</div>
+          <h1>先把合同拆开，<br>再做三项机械核对。</h1>
+          <p class="lead">条款编号和原文位置由程序写入，不交给模型生成。</p>
+        </header>
+
+        <div class="parse-summary reveal delay-1">
+          <div class="summary-file">
+            <svg class="icon"><use href="#i-file"></use></svg>
+            <div>
+              <strong id="parse-file-name">设备采购合同_示例.docx</strong>
+              <span>DOCX · 约 2 页 · 14 个条款块 · 我方：<b data-party-label>乙方（供方）</b></span>
+            </div>
+          </div>
+          <div class="summary-stats">
+            <div><strong>14</strong><span>条款块</span></div>
+            <div><strong>3</strong><span>机械核对</span></div>
+            <div><strong>2</strong><span>页数估算</span></div>
+          </div>
+        </div>
+
+        <div class="panel reveal delay-2">
+          <div class="panel-head">
+            <span class="panel-kicker">三项机械核对</span>
+            <span class="micro">只做一致性，不做法律判断</span>
+          </div>
+          <div class="table-wrap">
+            <table class="check-table">
+              <thead>
+                <tr><th>核对项</th><th>程序读取</th><th>结果</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>金额大小写</td>
+                  <td class="mono">壹拾万元整 / 100,000.00</td>
+                  <td><span class="tag tag-neutral">一致</span></td>
+                  <td>大小写金额相符，未发现改写。</td>
+                </tr>
+                <tr>
+                  <td>主体名称</td>
+                  <td class="mono">甲方：某制造有限公司<br>乙方：某贸易有限公司</td>
+                  <td><span class="tag tag-neutral">一致</span></td>
+                  <td>签署页与首部名称一致；简称差异仍需人工判断。</td>
+                </tr>
+                <tr>
+                  <td>含税与税率</td>
+                  <td class="mono">13% 增值税专用发票</td>
+                  <td><span class="tag tag-neutral">已明确</span></td>
+                  <td>合同明确含税与税率。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="parse-note reveal delay-3">
+          <svg class="icon"><use href="#i-alert"></use></svg>
+          <p>机械核对只能说明数值和名称“是否一致”，不能说明条款对你是否有利。下一步只审查付款、验收、违约三类。</p>
+        </div>
+
+        <div class="page-actions reveal delay-3">
+          <button class="btn btn-primary" type="button" data-go="overview">查看风险总览 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          <button class="btn btn-ghost" type="button" data-go="upload">重新上传</button>
+        </div>
+      </section>
+
+      <!-- 03 风险总览 -->
+      <section class="screen" data-screen="overview">
+        <header class="page-head compact reveal">
+          <div class="eyebrow">STEP 03 / 风险总览</div>
+          <h1>先处理最致命的风险，<br>其余折叠，不凑数。</h1>
+          <p class="lead" id="overview-lead">当前按乙方（供方）视角展示。</p>
+        </header>
+
+        <div class="metric-strip reveal delay-1">
+          <div class="metric"><span>高风险</span><strong class="ink-danger" id="metric-high">3</strong><small>最多展示 3～5 条</small></div>
+          <div class="metric"><span>可谈点</span><strong class="ink-warning" id="metric-talk">2</strong><small>最多展开 2～3 条</small></div>
+          <div class="metric"><span>需人工确认</span><strong id="metric-manual">0</strong><small>模型失败或信息不足</small></div>
+          <div class="metric"><span>未审查条款</span><strong id="metric-unchecked">5</strong><small>不代表没有风险</small></div>
+        </div>
+
+        <div class="overview-grid">
+          <div class="risk-column reveal delay-2">
+            <div class="section-head">
+              <h2>高风险与可谈点</h2>
+              <span class="micro" id="risk-count-label">共 5 条</span>
+            </div>
+            <div class="risk-list" id="overview-risk-list"></div>
+          </div>
+
+          <aside class="side-stack reveal delay-3">
+            <div class="panel boundary-panel">
+              <div class="panel-kicker">本轮检查了什么</div>
+              <ul class="check-list">
+                <li><svg class="icon"><use href="#i-check"></use></svg>付款条款</li>
+                <li><svg class="icon"><use href="#i-check"></use></svg>交付验收条款</li>
+                <li><svg class="icon"><use href="#i-check"></use></svg>违约责任条款</li>
+                <li><svg class="icon"><use href="#i-check"></use></svg>金额、主体、税率</li>
+              </ul>
+              <div class="panel-divider"></div>
+              <div class="panel-kicker">没有检查什么</div>
+              <ul class="check-list muted">
+                <li><svg class="icon"><use href="#i-eye-off"></use></svg>保密与知识产权</li>
+                <li><svg class="icon"><use href="#i-eye-off"></use></svg>争议解决与管辖</li>
+                <li><svg class="icon"><use href="#i-eye-off"></use></svg>不可抗力与附件</li>
+              </ul>
+              <button class="text-btn" type="button" data-go="coverage">查看完整未审查声明 <svg class="icon"><use href="#i-chevron"></use></svg></button>
+            </div>
+
+            <div class="panel demo-panel">
+              <div class="panel-kicker">演示切换</div>
+              <button class="btn btn-secondary btn-wide" type="button" data-go="party">对比甲乙方结论</button>
+              <button class="btn btn-ghost btn-wide" type="button" data-go="clean">查看干净合同示例</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 04 风险详情 -->
+      <section class="screen" data-screen="detail">
+        <header class="page-head compact reveal">
+          <div class="eyebrow">STEP 04 / 风险详情</div>
+          <h1>每条风险，<br>都要能直接拿去谈。</h1>
+          <p class="lead">原文位置、条款编号、原文摘录由程序写入；模型只负责问题、依据和建议。</p>
+        </header>
+
+        <div class="detail-grid">
+          <aside class="detail-rail reveal delay-1">
+            <div class="rail-head">
+              <span class="panel-kicker">风险列表</span>
+              <span class="micro" id="detail-party-label">乙方视角</span>
+            </div>
+            <div class="rail-list" id="detail-risk-list"></div>
+          </aside>
+
+          <article class="panel detail-panel reveal delay-2" id="detail-panel">
+            <div class="detail-top">
+              <div>
+                <span class="tag tag-high" id="detail-level">高风险</span>
+                <h2 id="detail-title">发货前付清全部货款</h2>
+              </div>
+              <span class="mono muted" id="detail-location">第七条 付款方式</span>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-label">原文摘录</div>
+              <blockquote class="quote" id="detail-excerpt"></blockquote>
+              <p class="source-note">原文位置由程序写入，不由模型生成。</p>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-label">问题</div>
+              <p id="detail-problem"></p>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-label">依据</div>
+              <p id="detail-basis"></p>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-label-row">
+                <div class="detail-label">建议替换文本</div>
+                <button class="copy-btn" type="button" id="copy-replacement"><svg class="icon"><use href="#i-copy"></use></svg>复制</button>
+              </div>
+              <div class="replacement" id="detail-replacement"></div>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-label">对方坚持时的退让方案</div>
+              <p id="detail-fallback"></p>
+            </div>
+
+            <div class="detail-foot">
+              <button class="btn btn-primary" type="button" data-go="overview">返回风险总览</button>
+              <button class="btn btn-ghost" type="button" data-go="coverage">查看未审查条款</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 05 未审查声明 -->
+      <section class="screen" data-screen="coverage">
+        <header class="page-head compact reveal">
+          <div class="eyebrow">STEP 05 / 未审查声明</div>
+          <h1>说清楚没查什么，<br>比假装全审完更重要。</h1>
+          <p class="lead">本页是产品红线：未审查的条款，不得暗示为已检查。</p>
+        </header>
+
+        <div class="coverage-grid">
+          <div class="panel coverage-panel reveal delay-1">
+            <div class="coverage-head">
+              <span class="coverage-num">A</span>
+              <div><h2>本轮已检查</h2><p>只覆盖以下范围。</p></div>
+            </div>
+            <ul class="coverage-list">
+              <li><svg class="icon"><use href="#i-check"></use></svg><span>付款条款：预付款、尾款、账期、付款前提</span></li>
+              <li><svg class="icon"><use href="#i-check"></use></svg><span>交付验收：验收标准、期限、拒收与整改</span></li>
+              <li><svg class="icon"><use href="#i-check"></use></svg><span>违约责任：逾期、质量责任、赔偿范围</span></li>
+              <li><svg class="icon"><use href="#i-check"></use></svg><span>金额大小写、主体名称、含税税率</span></li>
+            </ul>
+          </div>
+
+          <div class="panel coverage-panel is-unchecked reveal delay-2">
+            <div class="coverage-head">
+              <span class="coverage-num">B</span>
+              <div><h2>本轮未审查</h2><p>以下条款不在 V1.0 范围内。</p></div>
+            </div>
+            <ul class="coverage-list">
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg><span>保密、知识产权、竞业限制</span></li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg><span>争议解决、管辖、适用法律</span></li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg><span>不可抗力、合同解除、通知送达</span></li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg><span>附件、补充协议、技术规格书</span></li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg><span>其他未列入三类的条款</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="disclaimer reveal delay-3">
+          <div class="disclaimer-mark">!</div>
+          <div>
+            <strong>未审查，不代表没有风险。未提示，也不代表无风险。</strong>
+            <p>本原型不输出“审核通过”“可以签署”或“无风险”结论。所有结果都需要人工复核。</p>
+          </div>
+        </div>
+
+        <div class="page-actions reveal delay-3">
+          <button class="btn btn-primary" type="button" data-go="overview">返回风险总览</button>
+          <button class="btn btn-ghost" type="button" data-go="party">查看甲乙方差异</button>
+        </div>
+      </section>
+
+      <!-- 06 立场对比 -->
+      <section class="screen" data-screen="party">
+        <header class="page-head compact reveal">
+          <div class="eyebrow">STEP 06 / 立场对比</div>
+          <h1>同一份合同，<br>换个立场，结论会反过来。</h1>
+          <p class="lead">选择你实际签署的一方，再重新检查一次。</p>
+        </header>
+
+        <div class="party-switch reveal delay-1" role="group" aria-label="切换立场">
+          <button type="button" class="party-tab is-active" data-party="seller">乙方 · 供方</button>
+          <button type="button" class="party-tab" data-party="buyer">甲方 · 采购方</button>
+          <span class="party-switch-note">当前高亮：<b id="party-focus-label">乙方（供方）</b></span>
+        </div>
+
+        <div class="compare-grid">
+          <article class="compare-card reveal delay-1" data-compare="seller">
+            <div class="compare-head">
+              <span class="compare-index">01</span>
+              <div><h2>乙方 · 供方视角</h2><p>关注货款能否收回、验收是否被拖延。</p></div>
+            </div>
+            <div class="compare-metrics">
+              <div><strong class="ink-danger">3</strong><span>高风险</span></div>
+              <div><strong class="ink-warning">2</strong><span>可谈点</span></div>
+              <div><strong>0</strong><span>对我方有利</span></div>
+            </div>
+            <ul class="compare-list">
+              <li><span class="tag tag-high">高</span>发货前付清全部货款</li>
+              <li><span class="tag tag-high">高</span>验收期仅 2 个工作日</li>
+              <li><span class="tag tag-high">高</span>乙方逾期交货违约金过低</li>
+              <li><span class="tag tag-mid">谈</span>尾款验收后 60 日</li>
+              <li><span class="tag tag-mid">谈</span>质保期仅 6 个月</li>
+            </ul>
+            <p class="compare-note">供货方最怕：货交了，钱还远；验收被拖，尾款跟着拖。</p>
+          </article>
+
+          <article class="compare-card reveal delay-2" data-compare="buyer">
+            <div class="compare-head">
+              <span class="compare-index">02</span>
+              <div><h2>甲方 · 采购方视角</h2><p>关注货能否到、验收能否拒、责任是否对等。</p></div>
+            </div>
+            <div class="compare-metrics">
+              <div><strong class="ink-danger">3</strong><span>高风险</span></div>
+              <div><strong class="ink-warning">1</strong><span>可谈点</span></div>
+              <div><strong>1</strong><span>对我方有利</span></div>
+            </div>
+            <ul class="compare-list">
+              <li><span class="tag tag-high">高</span>预付款 50% 且发货前付清</li>
+              <li><span class="tag tag-high">高</span>验收期仅 2 个工作日</li>
+              <li><span class="tag tag-high">高</span>乙方逾期交货违约金过低</li>
+              <li><span class="tag tag-mid">谈</span>质保期仅 6 个月</li>
+              <li><span class="tag tag-neutral">利</span>尾款验收后 60 日，对我方有利</li>
+            </ul>
+            <p class="compare-note">采购方最怕：钱先付了，货不对；验收期太短，失去拒收筹码。</p>
+          </article>
+        </div>
+
+        <div class="disclaimer soft reveal delay-3">
+          <div class="disclaimer-mark">i</div>
+          <div>
+            <strong>立场选错，不会报错，但会得到一份方向错误的风险判断。</strong>
+            <p>使用前看合同签署页，确认自己写的是甲方还是乙方。</p>
+          </div>
+        </div>
+
+        <div class="page-actions reveal delay-3">
+          <button class="btn btn-primary" type="button" data-go="clean">查看干净合同示例</button>
+          <button class="btn btn-ghost" type="button" data-go="overview">回到风险总览</button>
+        </div>
+      </section>
+
+      <!-- 07 干净合同 -->
+      <section class="screen" data-screen="clean">
+        <header class="page-head compact reveal">
+          <div class="eyebrow">STEP 07 / 干净合同</div>
+          <h1>没有高风险，<br>也不等于可以放行。</h1>
+          <p class="lead">干净合同只说明：在三类条款和三项核对范围内，本轮未识别出高风险。</p>
+        </header>
+
+        <div class="clean-banner reveal delay-1">
+          <div class="clean-mark"><svg class="icon icon-24"><use href="#i-doc"></use></svg></div>
+          <div>
+            <strong>设备采购合同_干净示例.docx</strong>
+            <span>14 个条款块 · 乙方（供方）视角 · 本轮未识别出高风险</span>
+          </div>
+          <span class="tag tag-neutral">仍需人工复核</span>
+        </div>
+
+        <div class="clean-grid">
+          <div class="panel reveal delay-2">
+            <div class="panel-head"><span class="panel-kicker">审查结果</span><span class="micro">不是审核通过</span></div>
+            <div class="clean-metrics">
+              <div><strong>0</strong><span>高风险</span></div>
+              <div><strong>0</strong><span>可谈点</span></div>
+              <div><strong>3/3</strong><span>机械核对一致</span></div>
+            </div>
+            <div class="clean-copy">
+              <p>本轮检查了付款、交付验收、违约责任三类条款，未识别出需要优先处理的高风险。</p>
+              <p class="strong-line">这只代表“本次检查范围内未发现高风险”，不代表合同没有其他风险，也不代表可以签署。</p>
+            </div>
+          </div>
+
+          <div class="panel reveal delay-3">
+            <div class="panel-head"><span class="panel-kicker">仍需注意</span><span class="micro">覆盖边界</span></div>
+            <ul class="check-list muted">
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg>保密、知识产权、争议解决未审查</li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg>附件与补充协议未审查</li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg>主体简称、关联公司仍需人工判断</li>
+              <li><svg class="icon"><use href="#i-eye-off"></use></svg>模型可能漏检，结论需人工复核</li>
+            </ul>
+            <button class="text-btn" type="button" data-go="coverage">查看完整未审查声明 <svg class="icon"><use href="#i-chevron"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="disclaimer soft reveal delay-3">
+          <div class="disclaimer-mark">i</div>
+          <div>
+            <strong>本原型不会输出“审核通过”“绿色放行”或“无风险”。</strong>
+            <p>如果对方要求你直接签，请把未审查条款和人工复核一起交回给负责人。</p>
+          </div>
+        </div>
+
+        <div class="page-actions reveal delay-3">
+          <button class="btn btn-primary" type="button" data-go="upload">重新上传</button>
+          <button class="btn btn-ghost" type="button" data-go="overview">查看高风险示例</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
