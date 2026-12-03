@@ -1,0 +1,51 @@
+{
+  "url": "http://localhost:8501/",
+  "title": "LexGuard AI",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scrollHeight": 0,
+  "charsetEncoding": "UTF-8",
+  "language": "en",
+  "timestamp": "2026-12-03T08:58:54.078Z",
+  "generator": "clone-page",
+  "phases": [
+    "init",
+    "skeleton",
+    "styles",
+    "interact",
+    "responsive"
+  ],
+  "nodeCount": 96,
+  "sections": [
+    "stmain-div-nth-of-type-1-div"
+  ],
+  "interactions": [
+    {
+      "type": "hover",
+      "selector": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(8) > div > button",
+      "screenshot": "hover--stMain---div-nth-of-type-1----div---div.png"
+    }
+  ],
+  "responsiveScreenshots": [
+    {
+      "width": 1440,
+      "height": 900,
+      "name": "desktop",
+      "file": "desktop.png"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "name": "tablet",
+      "file": "tablet.png"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "name": "mobile",
+      "file": "mobile.png"
+    }
+  ]
+}

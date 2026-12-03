@@ -1,0 +1,521 @@
+[
+ {
+  "tag": "div",
+  "cls": "lg-title",
+  "text": "LexGuard AI",
+  "bbox": {
+   "top": 48,
+   "left": 204,
+   "width": 1032,
+   "height": 48
+  },
+  "style": {
+   "fontSize": "30px",
+   "fontWeight": "700",
+   "color": "rgb(16, 24, 40)",
+   "borderTop": "0px none rgb(16, 24, 40)",
+   "borderBottom": "0px none rgb(16, 24, 40)",
+   "borderLeft": "0px none rgb(16, 24, 40)",
+   "borderRight": "0px none rgb(16, 24, 40)",
+   "lineHeight": "48px",
+   "display": "block",
+   "width": "1032px",
+   "height": "48px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(2) > div > div > div > div"
+ },
+ {
+  "tag": "div",
+  "cls": "lg-subtitle",
+  "text": "企业合同智能初筛系统 · 开发验证版",
+  "bbox": {
+   "top": 102,
+   "left": 204,
+   "width": 1032,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "color": "rgb(71, 84, 103)",
+   "borderTop": "0px none rgb(71, 84, 103)",
+   "borderBottom": "0px none rgb(71, 84, 103)",
+   "borderLeft": "0px none rgb(71, 84, 103)",
+   "borderRight": "0px none rgb(71, 84, 103)",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "1032px",
+   "height": "22.3906px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div > div"
+ },
+ {
+  "tag": "div",
+  "cls": "lg-scope",
+  "text": "本次只审查付款、交付验收、违约责任三类条款。\n付款最多自动审查 3 条；验收、违约责任同类条款合并后审查，超出部分需人工复核\n未审查：附件、免责条款、保密、争议解决等其他条款\nAI",
+  "bbox": {
+   "top": 144,
+   "left": 204,
+   "width": 1032,
+   "height": 127
+  },
+  "style": {
+   "fontSize": "13px",
+   "fontWeight": "400",
+   "color": "rgb(52, 64, 84)",
+   "backgroundColor": "rgb(249, 250, 251)",
+   "borderRadius": "8px",
+   "padding": "13px 16px",
+   "paddingTop": "13px",
+   "paddingBottom": "13px",
+   "paddingLeft": "16px",
+   "paddingRight": "16px",
+   "borderTop": "1px solid rgb(228, 231, 236)",
+   "borderBottom": "1px solid rgb(228, 231, 236)",
+   "borderLeft": "1px solid rgb(228, 231, 236)",
+   "borderRight": "1px solid rgb(228, 231, 236)",
+   "lineHeight": "24.7px",
+   "display": "block",
+   "width": "1032px",
+   "height": "126.75px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(4) > div > div > div > div"
+ },
+ {
+  "tag": "div",
+  "cls": "lg-privacy",
+  "text": "解析在本机完成后删除临时文件。点击“开始检查”后，上述三类条款及必要参考条款会发送给第三方模型服务；请勿上传涉密合同。",
+  "bbox": {
+   "top": 281,
+   "left": 204,
+   "width": 1032,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "12.5px",
+   "fontWeight": "400",
+   "color": "rgb(102, 112, 133)",
+   "borderTop": "0px none rgb(102, 112, 133)",
+   "borderBottom": "0px none rgb(102, 112, 133)",
+   "borderLeft": "0px none rgb(102, 112, 133)",
+   "borderRight": "0px none rgb(102, 112, 133)",
+   "lineHeight": "21.875px",
+   "display": "block",
+   "width": "1032px",
+   "height": "21.875px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(5) > div > div > div > div"
+ },
+ {
+  "tag": "label",
+  "cls": "st-emotion-cache-1q7ru4x",
+  "text": "",
+  "bbox": {
+   "top": 321,
+   "left": 204,
+   "width": 316,
+   "height": 24
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "alignItems": "center",
+   "display": "flex",
+   "width": "315.812px",
+   "height": "24px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(6) > div > label"
+ },
+ {
+  "tag": "p",
+  "cls": "",
+  "text": "我方身份",
+  "bbox": {
+   "top": 322,
+   "left": 204,
+   "width": 56,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "56px",
+   "height": "22.3906px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(6) > div > label > span:nth-of-type(1) > div > p"
+ },
+ {
+  "tag": "button",
+  "cls": "st-emotion-cache-1reb8d8",
+  "text": "",
+  "bbox": {
+   "top": 325,
+   "left": 266,
+   "width": 16,
+   "height": 16
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "display": "flex",
+   "textAlign": "center",
+   "width": "16px",
+   "height": "16px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(6) > div > label > span:nth-of-type(2) > span > span > button"
+ },
+ {
+  "tag": "label",
+  "cls": "st-emotion-cache-1e738jv",
+  "text": "",
+  "bbox": {
+   "top": 358,
+   "left": 204,
+   "width": 157,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "padding": "0px 2px 0px 0px",
+   "paddingRight": "2px",
+   "lineHeight": "25.6px",
+   "display": "block",
+   "width": "156.906px",
+   "height": "22.3906px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(1) > label"
+ },
+ {
+  "tag": "p",
+  "cls": "",
+  "text": "甲方（采购方/买方）",
+  "bbox": {
+   "top": 358,
+   "left": 228,
+   "width": 131,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "130.906px",
+   "height": "22.3906px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(1) > label > div > div:nth-of-type(2) > p"
+ },
+ {
+  "tag": "label",
+  "cls": "st-emotion-cache-1e738jv",
+  "text": "",
+  "bbox": {
+   "top": 358,
+   "left": 377,
+   "width": 143,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "padding": "0px 2px 0px 0px",
+   "paddingRight": "2px",
+   "lineHeight": "25.6px",
+   "display": "block",
+   "width": "142.906px",
+   "height": "22.3906px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(2) > label"
+ },
+ {
+  "tag": "p",
+  "cls": "",
+  "text": "乙方（供方/卖方）",
+  "bbox": {
+   "top": 358,
+   "left": 401,
+   "width": 117,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "116.906px",
+   "height": "22.3906px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(2) > label > div > div:nth-of-type(2) > p"
+ },
+ {
+  "tag": "input",
+  "cls": "",
+  "text": "",
+  "bbox": {
+   "top": 362,
+   "left": 203,
+   "width": 13,
+   "height": 13
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "color": "rgb(0, 0, 0)",
+   "borderRadius": "50%",
+   "borderTop": "0px none rgb(0, 0, 0)",
+   "borderBottom": "0px none rgb(0, 0, 0)",
+   "borderLeft": "0px none rgb(0, 0, 0)",
+   "borderRight": "0px none rgb(0, 0, 0)",
+   "lineHeight": "25.6px",
+   "display": "inline-block",
+   "width": "13px",
+   "height": "13px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(1) > label > span > input"
+ },
+ {
+  "tag": "input",
+  "cls": "",
+  "text": "",
+  "bbox": {
+   "top": 362,
+   "left": 376,
+   "width": 13,
+   "height": 13
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "color": "rgb(0, 0, 0)",
+   "borderRadius": "50%",
+   "borderTop": "0px none rgb(0, 0, 0)",
+   "borderBottom": "0px none rgb(0, 0, 0)",
+   "borderLeft": "0px none rgb(0, 0, 0)",
+   "borderRight": "0px none rgb(0, 0, 0)",
+   "lineHeight": "25.6px",
+   "display": "inline-block",
+   "width": "13px",
+   "height": "13px"
+  },
+  "sel": "#react-aria691214872-\\:r3\\: > div:nth-of-type(2) > label > span > input"
+ },
+ {
+  "tag": "label",
+  "cls": "st-emotion-cache-1q7ru4x",
+  "text": "",
+  "bbox": {
+   "top": 405,
+   "left": 204,
+   "width": 1032,
+   "height": 24
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "alignItems": "center",
+   "display": "flex",
+   "width": "1032px",
+   "height": "24px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > label"
+ },
+ {
+  "tag": "p",
+  "cls": "",
+  "text": "上传一份合同",
+  "bbox": {
+   "top": 406,
+   "left": 204,
+   "width": 84,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "84px",
+   "height": "22.3906px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > label > span > div > p"
+ },
+ {
+  "tag": "button",
+  "cls": "st-emotion-cache-1reb8d8",
+  "text": "",
+  "bbox": {
+   "top": 409,
+   "left": 1220,
+   "width": 16,
+   "height": 16
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "display": "flex",
+   "textAlign": "center",
+   "width": "16px",
+   "height": "16px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > label > div > span > span > button"
+ },
+ {
+  "tag": "section",
+  "cls": "st-emotion-cache-9532iv",
+  "text": "",
+  "bbox": {
+   "top": 433,
+   "left": 204,
+   "width": 1032,
+   "height": 68
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "backgroundColor": "rgb(248, 248, 247)",
+   "borderRadius": "8px",
+   "padding": "12px",
+   "paddingTop": "12px",
+   "paddingBottom": "12px",
+   "paddingLeft": "12px",
+   "paddingRight": "12px",
+   "borderTop": "1px solid rgb(220, 216, 212)",
+   "borderBottom": "1px solid rgb(220, 216, 212)",
+   "borderLeft": "1px solid rgb(220, 216, 212)",
+   "borderRight": "1px solid rgb(220, 216, 212)",
+   "lineHeight": "25.6px",
+   "gap": "16px",
+   "alignItems": "flow-start",
+   "display": "flex",
+   "width": "1032px",
+   "height": "68px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > section"
+ },
+ {
+  "tag": "button",
+  "cls": "st-emotion-cache-1q1t6cq",
+  "text": "",
+  "bbox": {
+   "top": 446,
+   "left": 217,
+   "width": 93,
+   "height": 40
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "backgroundColor": "rgb(255, 255, 255)",
+   "borderRadius": "8px",
+   "padding": "6px 12px",
+   "paddingTop": "6px",
+   "paddingBottom": "6px",
+   "paddingLeft": "12px",
+   "paddingRight": "12px",
+   "borderTop": "1px solid rgb(220, 216, 212)",
+   "borderBottom": "1px solid rgb(220, 216, 212)",
+   "borderLeft": "1px solid rgb(220, 216, 212)",
+   "borderRight": "1px solid rgb(220, 216, 212)",
+   "lineHeight": "25.6px",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "display": "inline-flex",
+   "textAlign": "center",
+   "width": "92.5938px",
+   "height": "40px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > section > span > button"
+ },
+ {
+  "tag": "span",
+  "cls": "st-emotion-cache-tkh6uw",
+  "text": "200MB per file • DOCX, PDF",
+  "bbox": {
+   "top": 456,
+   "left": 326,
+   "width": 155,
+   "height": 22
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "color": "rgba(47, 45, 43, 0.7)",
+   "borderTop": "0px none rgba(47, 45, 43, 0.7)",
+   "borderBottom": "0px none rgba(47, 45, 43, 0.7)",
+   "borderLeft": "0px none rgba(47, 45, 43, 0.7)",
+   "borderRight": "0px none rgba(47, 45, 43, 0.7)",
+   "lineHeight": "22.4px",
+   "display": "block",
+   "width": "155.156px",
+   "height": "22.3906px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > section > div > div > span"
+ },
+ {
+  "tag": "span",
+  "cls": "st-emotion-cache-1dkvzay",
+  "text": "upload",
+  "bbox": {
+   "top": 458,
+   "left": 230,
+   "width": 16,
+   "height": 16
+  },
+  "style": {
+   "fontSize": "16px",
+   "fontWeight": "400",
+   "lineHeight": "16px",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "display": "flex",
+   "textAlign": "center",
+   "width": "16px",
+   "height": "16px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(7) > div > section > span > button > div > span > span:nth-of-type(1) > span"
+ },
+ {
+  "tag": "button",
+  "cls": "st-emotion-cache-1nw3g6q",
+  "text": "",
+  "bbox": {
+   "top": 517,
+   "left": 204,
+   "width": 82,
+   "height": 40
+  },
+  "style": {
+   "fontSize": "14px",
+   "fontWeight": "400",
+   "color": "rgb(255, 255, 255)",
+   "backgroundColor": "rgb(29, 78, 216)",
+   "borderRadius": "6px",
+   "padding": "4px 12px",
+   "paddingTop": "4px",
+   "paddingBottom": "4px",
+   "paddingLeft": "12px",
+   "paddingRight": "12px",
+   "borderTop": "1px solid rgb(29, 78, 216)",
+   "borderBottom": "1px solid rgb(29, 78, 216)",
+   "borderLeft": "1px solid rgb(29, 78, 216)",
+   "borderRight": "1px solid rgb(29, 78, 216)",
+   "lineHeight": "22.4px",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "display": "inline-flex",
+   "textAlign": "center",
+   "width": "82px",
+   "height": "40px"
+  },
+  "sel": "#stMain > div:nth-of-type(1) > div > div:nth-of-type(8) > div > button"
+ }
+]
