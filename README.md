@@ -112,30 +112,41 @@ python evaluate_sets.py --set buyer           # 甲方视角 10 份
 
 ```text
 LexGuard-AI/
-├── app/                     # 可运行代码
-│   ├── app.py               # Streamlit 页面：上传、核对结果、风险卡片
-│   ├── parse.py             # DOCX 解析与条款切块
-│   ├── parse_pdf.py         # 文本型 PDF 解析，扫描件拦截
-│   ├── checks.py            # 三项机械核对
-│   ├── payment_review.py    # 分类、付款规则、三类 Prompt、模型调用、审计
-│   ├── review_clause.py     # 单条条款审查命令行
-│   ├── evaluate_batch.py    # 付款批量评估
-│   ├── evaluate_sets.py     # 验收 / 违约 / 甲方批量评估
-│   ├── rules_selftest.py    # 规则层回归断言
-│   └── audit_selftest.py    # 模型文本审计自测
-├── tests/                   # 40 份合成测试合同 + 人工标注 + 评估输出
-│   ├── contracts/           # 付款 10 份
-│   ├── acceptance/          # 验收 10 份
-│   ├── breach/              # 违约 10 份
-│   └── buyer/               # 甲方视角 10 份
-├── docs/                    # 各轮验收与 AI 评估报告
-├── prototype/lexguard-ai/   # 静态 HTML 高保真原型
-├── 优化解析/                # 竞品研究阅读器（React），结论多为未验证线索
-├── 07_PRD_v1.0.md           # 产品主 PRD
-├── 04_产品定位.md           # 定位基准
-├── AI交接文档.md            # 真实进度、已知缺陷与下一步
-└── 项目文件说明.md          # 全项目文件地图
+├── app/                          # 可运行代码（Python）
+│   ├── app.py                    # Streamlit 页面：上传、核对结果、风险卡片
+│   ├── parse.py                  # DOCX 解析与条款切块
+│   ├── parse_pdf.py              # 文本型 PDF 解析；扫描件明确拦截
+│   ├── checks.py                 # 金额大小写、主体名称、含税税率三项机械核对
+│   ├── payment_review.py         # 分类、付款规则、三类 Prompt、模型调用、JSON 校验与文本审计
+│   ├── review_clause.py          # 单条条款审查命令行（--type / --party）
+│   ├── evaluate_batch.py         # 付款测试集批量评估
+│   ├── evaluate_sets.py          # 验收 / 违约 / 甲方批量评估
+│   ├── rules_selftest.py         # 规则层 34 条回归断言
+│   ├── audit_selftest.py         # 模型文本审计 5 组用例
+│   ├── set_key.py                # 把 Key 写入 Windows 用户环境变量
+│   └── 测试合同*.docx / *.pdf     # 手工测试样本，含金额错误反向样本
+├── tests/                        # 40 份合成测试合同 + 人工标注 + 评估输出
+│   ├── contracts/                # 付款 10 份：高风险 5、干净 3、边界 2
+│   ├── acceptance/               # 验收 10 份（A01–A10）
+│   ├── breach/                   # 违约 10 份（B01–B10）
+│   ├── buyer/                    # 甲方视角 10 份（C01–C10）
+│   ├── labels.json               # 付款人工标注（confirmed）
+│   ├── evaluation_*.json / *.csv # 付款评估指标、逐份结果与对照表
+│   └── *_测试集说明.md            # 测试集设计、检查点与预期等级
+├── docs/                         # 15–18 各轮验收记录、19 AI 评估报告
+├── prototype/lexguard-ai/        # 静态 HTML 高保真原型（不参与 Python 主流程）
+├── 优化解析/                      # React 竞品研究阅读器，结论多为未验证线索
+├── 00_项目任务清单.md             # 10 阶段 134 项总台账
+├── 04_产品定位.md                # 定位基准 V2.0
+├── 07_PRD_v1.0.md                # 产品主 PRD V1.2
+├── 03_用户访谈记录.md             # 三组真实用户访谈
+├── AGENTS.md                     # 常驻工程规则
+├── AI交接文档.md                 # 真实进度、已知缺陷与下一步
+├── 项目文件说明.md                # 全项目文件地图
+└── README.md                     # 本文件
 ```
+
+四个测试目录结构一致，各自包含合同文件、`labels.json`（人工标注）和 `evaluation_*`（评估输出）。批量评估只读取已确认的标注，未确认时拒绝计算指标。
 
 ## 已知局限
 
