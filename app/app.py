@@ -6,11 +6,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
 import re
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import streamlit as st
@@ -44,6 +46,9 @@ TYPE_LABELS = {
 }
 MAX_HIGH_RISK_SHOWN = 5
 MAX_TALK_POINTS_SHOWN = 3
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+MAX_TEXT_CHARS = 200_000
+MAX_REVIEW_WORKERS = 5
 
 LEVEL_ORDER = {"高风险": 0, "可谈点": 1, "需人工确认": 2, "无风险": 3}
 LEVEL_STYLE = {
@@ -189,6 +194,11 @@ def read_uploaded_file(uploaded_file) -> tuple[list[str], str, int, bool]:
     suffix = Path(uploaded_file.name).suffix.lower()
     if suffix not in (".docx", ".pdf"):
         raise ValueError("只支持 DOCX 和文本型 PDF")
+    if uploaded_file.size and uploaded_file.size > MAX_UPLOAD_BYTES:
+        raise ValueError(
+            f"文件超过 {MAX_UPLOAD_BYTES // (1024 * 1024)} MB 上限；"
+            "请压缩图片或拆分合同后再上传"
+        )
 
     temp_path = None
     try:
@@ -199,6 +209,13 @@ def read_uploaded_file(uploaded_file) -> tuple[list[str], str, int, bool]:
         if suffix == ".docx":
             paragraphs = load_docx(temp_path)
             total_chars = sum(len(paragraph) for paragraph in paragraphs)
+            if total_chars == 0:
+                raise ValueError("DOCX 中没有读到文字，可能是空文档或内容全在不可读取的图片里")
+            if total_chars > MAX_TEXT_CHARS:
+                raise ValueError(
+                    f"合同文字约 {total_chars} 字，超过单次审查上限 {MAX_TEXT_CHARS} 字；"
+                    "请拆分后再上传"
+                )
             page_text = f"约 {round(total_chars / 1200, 1)} 页（按字数估算）"
             return paragraphs, page_text, total_chars, False
 
@@ -206,15 +223,29 @@ def read_uploaded_file(uploaded_file) -> tuple[list[str], str, int, bool]:
             paragraphs, page_count = load_pdf(temp_path)
         except ValueError as exc:
             message = str(exc)
-            if "扫描件" in message or "OCR" in message or "没有读到足够文字" in message:
+            if "扫描件" in message or "OCR" in message or "没有读到足够文字" in message or "可提取文字过少" in message:
                 raise ScanPDFError(message) from exc
             raise
 
         total_chars = sum(len(paragraph) for paragraph in paragraphs)
+        if total_chars > MAX_TEXT_CHARS:
+            raise ValueError(
+                f"合同文字约 {total_chars} 字，超过单次审查上限 {MAX_TEXT_CHARS} 字；"
+                "请拆分后再上传"
+            )
         return paragraphs, f"{page_count} 页", total_chars, page_count > 20
     finally:
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
+
+
+def _upload_fingerprint(uploaded_file, party: str) -> str:
+    """缓存键必须包含文件内容哈希；只看文件名和大小，换文件同名同大小时会误用旧结果。"""
+    try:
+        digest = hashlib.sha256(uploaded_file.getbuffer()).hexdigest()[:16]
+    except Exception:
+        digest = "unreadable"
+    return f"{uploaded_file.name}:{uploaded_file.size}:{digest}:{party}"
 
 
 def failed_review(block: dict, exc: Exception, clause_type: str = CLAUSE_PAYMENT) -> dict:
@@ -245,27 +276,29 @@ def run_clause_reviews(
     blocks: list[dict],
     party: str = PARTY_SELLER,
 ) -> tuple[list[dict], list[dict], dict[str, int]]:
-    """按三类条款分别审查，返回审查结果、已送审条款、每类超限数量。"""
+    """按三类条款分别审查，返回审查结果、已送审条款、每类超限数量。
+
+    不同条款之间互不依赖，并行送模型；单条超时/报错只影响自己。
+    否则 5 条 × 3 次重试 × 90 秒会让一份合同最坏跑 20 分钟以上。
+    """
     reviews: list[dict] = []
     reviewed_blocks: list[dict] = []
     extra: dict[str, int] = {}
+    tasks: list[tuple[str, dict]] = []
 
     for clause_type in TYPE_ORDER:
         typed_blocks = [
             block for block in blocks if clause_type in classify_clause_types(block)
         ]
         # 验收、违约同类条款由 review_clause 合并后一次送审；
-        # 付款仍按条审查，因为每条付款条款的账期事实是独立的。
+        # 付款仍按条审查，因为每条付款条款的账期事实可能不同。
         review_blocks = (
             typed_blocks[:1]
             if clause_type in (CLAUSE_ACCEPTANCE, CLAUSE_BREACH)
             else typed_blocks[:REVIEW_LIMITS[clause_type]]
         )
         for block in review_blocks:
-            try:
-                reviews.append(review_clause(block, blocks, clause_type, party=party))
-            except Exception as exc:  # 单条失败不影响其他条款与机械核对
-                reviews.append(failed_review(block, exc, clause_type))
+            tasks.append((clause_type, block))
         if clause_type in (CLAUSE_ACCEPTANCE, CLAUSE_BREACH):
             reviewed_blocks.extend(typed_blocks)
             extra[clause_type] = 0
@@ -274,6 +307,24 @@ def run_clause_reviews(
             extra[clause_type] = max(
                 0, len(typed_blocks) - REVIEW_LIMITS[clause_type]
             )
+
+    def run_task(task: tuple[str, dict]) -> tuple[str, dict, dict]:
+        clause_type, block = task
+        try:
+            return clause_type, block, review_clause(block, blocks, clause_type, party=party)
+        except Exception as exc:  # 单条失败不影响其他条款与机械核对
+            return clause_type, block, failed_review(block, exc, clause_type)
+
+    if tasks:
+        with ThreadPoolExecutor(max_workers=min(MAX_REVIEW_WORKERS, len(tasks))) as pool:
+            results = list(pool.map(run_task, tasks))
+        # 按三类固定顺序汇总，保证页面展示顺序稳定。
+        reviews = [
+            result
+            for clause_type in TYPE_ORDER
+            for task_type, _block, result in results
+            if task_type == clause_type
+        ]
 
     return dedupe_reviews(reviews), reviewed_blocks, extra
 
@@ -329,9 +380,10 @@ def select_hidden_talk(reviews: list[dict], max_talk_shown: int = MAX_TALK_POINT
 
 
 def dedupe_reviews(reviews: list[dict]) -> list[dict]:
-    """同一等级 + 同一风险标题的卡片只保留一张，其余位置合并到 duplicate_locations。
+    """同一类型 + 同一等级 + 同一风险标题的卡片只保留一张。
 
-    只合并有风险的卡片；无风险卡片和审查失败卡片保持逐条展示，避免掩盖单条状态。
+    不能跨类型合并：付款和违约可能碰巧用了同一标题，但审查依据不同。
+    同一位置也不能直接丢弃：若原文不同，说明同一位置有两条独立风险，必须保留。
     """
     kept: list[dict] = []
     seen: dict[str, dict] = {}
@@ -342,7 +394,8 @@ def dedupe_reviews(reviews: list[dict]) -> list[dict]:
             kept.append(review)
             continue
 
-        key = f"{level}|{title}"
+        clause_type = str(review.get("clause_type") or CLAUSE_PAYMENT)
+        key = f"{clause_type}|{level}|{title}"
         first = seen.get(key)
         if first is None:
             seen[key] = review
@@ -350,7 +403,15 @@ def dedupe_reviews(reviews: list[dict]) -> list[dict]:
             continue
 
         location = str(review.get("location", "") or "").strip()
-        if not location or location == str(first.get("location", "")).strip():
+        if not location:
+            continue
+        if location == str(first.get("location", "")).strip():
+            first_text = re.sub(r"\s+", "", str(first.get("original_text", "") or ""))
+            current_text = re.sub(r"\s+", "", str(review.get("original_text", "") or ""))
+            if first_text == current_text:
+                continue
+            # 同一位置、同一标题但原文不同：这是另一条独立风险，不能静默丢掉。
+            kept.append(review)
             continue
         locations = first.setdefault("duplicate_locations", [])
         if location not in locations:
@@ -362,18 +423,17 @@ def confirm_points(review: dict) -> list[str]:
     """把“需要人工确认”具体到确认什么；只有付款条款才列付款事实。"""
     points = []
     clause_type = review.get("clause_type") or CLAUSE_PAYMENT
-    original_text = str(review.get("original_text", "") or "")
     if review.get("ai_error"):
         points.append("AI 审查失败，条款风险未完成判断")
     if clause_type == CLAUSE_PAYMENT:
-        if review.get("prepay_applicable", True) and review.get("prepay_days") is None and ("预付" in original_text or "首付" in original_text):
+        if review.get("prepay_applicable", True) and review.get("prepay_days") is None:
             points.append("付款期限未约定（预付款缺少具体天数或日期）")
         acceptance = review.get("acceptance_status")
         if acceptance == "模糊":
             points.append("验收起算点模糊（只有“及时”等说法）")
         elif acceptance == "缺失":
             points.append("验收起算点缺失")
-        if review.get("tail_days") is None and ("尾款" in original_text or "验收合格后" in original_text):
+        if review.get("tail_days") is None:
             points.append("尾款付款期限未约定")
     if not points:
         points.append(str(review.get("risk_title", "") or "该条款存在未确认事项"))
@@ -411,8 +471,7 @@ def _review_loss_text(review: dict) -> str:
         tail_display = review.get("tail_display") or f"{tail_days}日"
         parts.append(f"尾款账期过长（当前{tail_display}），货款可能被长期占压")
     prepay_days = review.get("prepay_days")
-    original_text = str(review.get("original_text", "") or "")
-    if review.get("prepay_applicable", True) and prepay_days is None and any(word in original_text for word in ("预付", "首付")):
+    if review.get("prepay_applicable", True) and prepay_days is None:
         parts.append("预付款未约定支付期限，付款时间不受控")
     acceptance = review.get("acceptance_status")
     if acceptance == "模糊":
@@ -452,7 +511,7 @@ def compute_unexpanded_hint(
             else:
                 hint_lines.append(
                     f"另有 {n} 条{lvl}因超出单类上限未展开，"
-                    f"请在页面上方「本次未审查的相关条款」中人工复核。"
+                    "请展开页面下方「其余高风险」逐条人工复核。"
                 )
     if not hint_lines:
         return ""
@@ -506,7 +565,7 @@ def render_summary(result: dict) -> None:
     elif counts["可谈点"] + counts["需人工确认"] > 0:
         conclusion = "存在需要谈判或人工确认的条款；未审查部分仍需人工复核。"
     else:
-        conclusion = "仅限付款、交付验收、违约责任三类条款，未发现明显风险；其他条款未审查，风险未知，签署前仍需人工确认。"
+        conclusion = "本次未在付款、交付验收、违约责任三类条款中发现严重问题；其他条款未审查，风险未知，签署前仍需人工确认。"
 
     counts_html = (
         f'<div class="lg-summary-counts">发现：高风险 {counts["高风险"]} 条｜'
@@ -637,15 +696,15 @@ def render_checks(checks: list[dict]) -> None:
 def render_no_risk_card(review: dict, index: int) -> None:
     location = review.get("location", "")
     label = TYPE_LABELS.get(review.get("clause_type") or CLAUSE_PAYMENT, "条款")
-    with st.expander(f"无风险｜未发现明显风险｜{location}", expanded=False):
+    with st.expander(f"无风险｜本条未发现需要修改的问题｜{location}", expanded=False):
         with st.container(key=f"rcard-none-{index}"):
             st.markdown(
-                f'<div class="lg-card-head">{badge("无风险")} 未发现明显风险</div>',
+                f'<div class="lg-card-head">{badge("无风险")} 本条未发现需要修改的问题</div>',
                 unsafe_allow_html=True,
             )
             st.markdown(
                 f'<div class="lg-note"><div class="lg-note-title">原因</div>'
-                f'{esc(review.get("reason", "") or "未发现明显风险点。")}</div>',
+                f'{esc(review.get("reason", "") or "本条未发现需要修改的问题。")}</div>',
                 unsafe_allow_html=True,
             )
             st.markdown(
@@ -654,7 +713,7 @@ def render_no_risk_card(review: dict, index: int) -> None:
                 unsafe_allow_html=True,
             )
             st.markdown(
-                f'<div class="lg-muted">仅代表本条{label}未发现明显风险，不代表整份合同可直接签署。</div>',
+                f'<div class="lg-muted">仅代表本条{label}在本次三类问题检查中未发现需要修改的内容，不代表整份合同可直接签署。</div>',
                 unsafe_allow_html=True,
             )
 
@@ -709,14 +768,28 @@ def _clean_for_copy(text: str) -> str:
     return "\n".join(kept).strip()
 
 
+def _json_for_inline_script(value: object) -> str:
+    """把文本安全嵌入 <script>：json.dumps 不会转义 </script>，必须自己处理。"""
+    payload = json.dumps(value, ensure_ascii=False)
+    return (
+        payload.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def render_replacement_text(replacement: str) -> None:
     """替换文本：右上角常显复制按钮，复制的是清洗后的文本。"""
     copy_text = _clean_for_copy(replacement)
     escaped = html.escape(copy_text)
-    payload = json.dumps(copy_text, ensure_ascii=False)
+    payload = _json_for_inline_script(copy_text)
     block = f"""
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+<style>
   * {{box-sizing: border-box;}}
   html, body {{margin: 0; padding: 0; background: transparent;
     font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;}}
@@ -933,7 +1006,7 @@ def render_clause_reviews(reviews: list[dict]) -> None:
 
     card_index = 0
     high_seen = 0
-    hidden_high = 0
+    hidden_high: list[dict] = []
     hidden_talk = select_hidden_talk(reviews)
     hidden_talk_ids = {id(review) for review in hidden_talk}
 
@@ -963,7 +1036,7 @@ def render_clause_reviews(reviews: list[dict]) -> None:
             if level == "高风险":
                 high_seen += 1
                 if high_seen > MAX_HIGH_RISK_SHOWN:
-                    hidden_high += 1
+                    hidden_high.append(review)
                     continue
                 render_risk_card(review, card_index, level, expanded=True)
             elif level == "无风险":
@@ -982,10 +1055,25 @@ def render_clause_reviews(reviews: list[dict]) -> None:
             for review in hidden_talk:
                 location = str(review.get("location", "") or "").strip() or "未命名条款"
                 title = truncate_title(str(review.get("risk_title", "") or "可谈点"))
-                st.markdown(f"- {esc(location)}：{esc(title)}", unsafe_allow_html=True)
+                st.markdown(f"- **{esc(location)}**：{esc(title)}", unsafe_allow_html=True)
+                reason = str(review.get("reason", "") or "").strip()
+                if reason:
+                    st.caption(reason)
 
     if hidden_high:
-        st.info(f"还有 {hidden_high} 条高风险，请查看导出记录/人工复核。")
+        with st.expander(f"其余高风险（{len(hidden_high)} 条，建议逐条人工复核）", expanded=False):
+            st.markdown(
+                '<div class="lg-muted">受页面展示上限限制未展开完整建议；'
+                "以下条款仍按高风险计入结论，不能因为折叠而忽略。</div>",
+                unsafe_allow_html=True,
+            )
+            for review in hidden_high:
+                location = str(review.get("location", "") or "").strip() or "未命名条款"
+                title = truncate_title(str(review.get("risk_title", "") or "高风险"))
+                st.markdown(f"- **{esc(location)}**：{esc(title)}", unsafe_allow_html=True)
+                reason = str(review.get("reason", "") or "").strip()
+                if reason:
+                    st.caption(reason)
 
     st.markdown(
         '<div class="lg-muted">以上为 AI 辅助判断，不构成法律意见。'
@@ -1057,7 +1145,7 @@ def main() -> None:
     )
 
     current_key = (
-        f"{uploaded_file.name}:{uploaded_file.size}:{party}"
+        _upload_fingerprint(uploaded_file, party)
         if uploaded_file is not None
         else None
     )

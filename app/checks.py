@@ -122,32 +122,50 @@ def _amount_text(blocks: list[dict]) -> str:
     return "\n".join(preferred) if preferred else _full_text(blocks)
 
 
-def _find_upper_amount(text: str) -> tuple[str, float | None, str]:
-    """返回 (大写原文, 转成的数字, 错误说明)。"""
-    # 兼容「人民币（大写）：壹拾…」「（大写：壹拾…）」「人民币壹拾…」三种常见写法。
+def _find_all_upper_amounts(text: str) -> list[tuple[str, float | None, str, int]]:
+    """返回全部大写金额（原文、数值、错误说明、位置），供大小写配对使用。"""
     patterns = (
         re.compile(rf"人民币\s*(?:[（(]?\s*大写\s*[）)]?\s*[：:]?)?\s*([{CN_AMOUNT_CHARS}]+)"),
         re.compile(rf"[（(]?\s*大写\s*[）)]?\s*[：:]?\s*([{CN_AMOUNT_CHARS}]+)"),
     )
+    found: list[tuple[str, float | None, str, int]] = []
+    seen: set[tuple[int, str]] = set()
     for pattern in patterns:
         for match in pattern.finditer(text):
             raw = re.sub(r"\s", "", match.group(1))
             if not re.search(r"万|仟|佰|拾|元|圆", raw):
                 continue
+            key = (match.start(1), raw)
+            if key in seen:
+                continue
+            seen.add(key)
             try:
-                return raw, chinese_amount_to_number(raw), ""
+                value, error = chinese_amount_to_number(raw), ""
             except ValueError as exc:
-                return raw, None, str(exc)
-    return "", None, ""
+                value, error = None, str(exc)
+            found.append((raw, value, error, match.start(1)))
+    found.sort(key=lambda item: item[3])
+    return found
 
 
-def _find_lower_amount(text: str) -> tuple[str, float | None, str]:
-    """优先找带 ¥/￥ 的小写金额；找不到再找“123,000元”这类无货币符号写法。"""
+def _find_upper_amount(text: str) -> tuple[str, float | None, str]:
+    """返回 (大写原文, 转成的数字, 错误说明)。"""
+    found = _find_all_upper_amounts(text)
+    if not found:
+        return "", None, ""
+    raw, value, error, _position = found[0]
+    return raw, value, error
+
+
+def _find_all_lower_amounts(text: str) -> list[tuple[str, float, int]]:
+    """返回全部小写金额（原文、数值、位置）。"""
     symbol_pattern = re.compile(r"[¥￥]\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
     plain_pattern = re.compile(
         r"(?<![0-9,.])([0-9][0-9,]{2,}(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\s*元"
     )
 
+    found: list[tuple[str, float, int]] = []
+    seen: set[tuple[int, str]] = set()
     for pattern in (symbol_pattern, plain_pattern):
         for match in pattern.finditer(text):
             raw = match.group(1)
@@ -155,30 +173,128 @@ def _find_lower_amount(text: str) -> tuple[str, float | None, str]:
                 value = float(raw.replace(",", ""))
             except ValueError:
                 continue
-            return match.group(0).strip(), value, ""
-    return "", None, ""
+            key = (match.start(1), raw)
+            if key in seen:
+                continue
+            seen.add(key)
+            found.append((match.group(0).strip(), value, match.start(0)))
+    found.sort(key=lambda item: item[2])
+    return found
+
+
+def _find_lower_amount(text: str) -> tuple[str, float | None, str]:
+    """优先找带 ¥/￥ 的小写金额；找不到再找“123,000元”这类无货币符号写法。"""
+    found = _find_all_lower_amounts(text)
+    if not found:
+        return "", None, ""
+    raw, value, _position = found[0]
+    return raw, value, ""
 
 
 def _amount_has_currency_symbol(raw: str) -> bool:
     return bool(re.search(r"[¥￥]", raw))
 
 
-def check_amount(blocks: list[dict]) -> dict:
-    """核对人民币大写金额与小写金额是否一致。"""
-    text = _amount_text(blocks)
-    upper_raw, upper_value, upper_error = _find_upper_amount(text)
-    lower_raw, lower_value, _ = _find_lower_amount(text)
+TOTAL_CONTEXT_RE = re.compile(r"总价|总金额|合同金额|合同价款|价税合计|总价款")
 
-    if upper_raw and upper_value is not None and lower_value is not None:
-        same = abs(upper_value - lower_value) < 0.001
-        location = "合同金额条款"
+
+def _amount_context(text: str, position: int) -> str:
+    """取金额前面最近的标签，而不是整段窗口；否则“定金”前面的“合同总价”会污染判断。"""
+    return text[max(0, position - 16): position + 4]
+
+
+def check_amount(blocks: list[dict]) -> dict:
+    """核对人民币大写金额与小写金额是否一致。
+
+    合同里常同时出现“合同总价（小写）”和“定金（大写）”。不能拿第一个大写
+    去配第一个小写；先找数值相同的配对，并优先选择“总价”语境的那一对。
+    如果总价金额缺少对应大写/小写，也要转人工确认，不能拿分项金额冒充一致。
+    """
+    text = _amount_text(blocks)
+    uppers = _find_all_upper_amounts(text)
+    lowers = _find_all_lower_amounts(text)
+    upper_raw = uppers[0][0] if uppers else ""
+    upper_value = uppers[0][1] if uppers else None
+    upper_error = uppers[0][2] if uppers else ""
+    lower_raw = lowers[0][0] if lowers else ""
+    lower_value = lowers[0][1] if lowers else None
+
+    matched_pairs = []
+    for upper in uppers:
+        if upper[1] is None:
+            continue
+        for lower in lowers:
+            if abs(upper[1] - lower[1]) < 0.001:
+                upper_context = _amount_context(text, upper[3])
+                lower_context = _amount_context(text, lower[2])
+                score = int(bool(TOTAL_CONTEXT_RE.search(upper_context))) + int(
+                    bool(TOTAL_CONTEXT_RE.search(lower_context))
+                )
+                matched_pairs.append((score, upper, lower))
+    matched = max(matched_pairs, key=lambda item: item[0]) if matched_pairs else None
+
+    if matched:
+        score, upper, lower = matched
+        total_lower_without_pair = any(
+            TOTAL_CONTEXT_RE.search(_amount_context(text, lower_item[2]))
+            and not any(
+                abs(upper_item[1] - lower_item[1]) < 0.001
+                and TOTAL_CONTEXT_RE.search(_amount_context(text, upper_item[3]))
+                for upper_item in uppers
+                if upper_item[1] is not None
+            )
+            for lower_item in lowers
+        )
+        total_upper_without_pair = any(
+            TOTAL_CONTEXT_RE.search(_amount_context(text, upper_item[3]))
+            and not any(
+                abs(upper_item[1] - lower_item[1]) < 0.001
+                and TOTAL_CONTEXT_RE.search(_amount_context(text, lower_item[2]))
+                for lower_item in lowers
+            )
+            for upper_item in uppers
+            if upper_item[1] is not None
+        )
+        if score == 0 and (total_lower_without_pair or total_upper_without_pair):
+            return {
+                "item": "金额大小写",
+                "status": "需人工确认",
+                "location": "合同金额条款",
+                "detail": (
+                    "找到的总价大小写无法互相配对；当前能配对的只有分项金额，"
+                    "请人工核对合同总价是否同时写明了大写和小写"
+                ),
+            }
         return {
             "item": "金额大小写",
-            "status": "一致" if same else "不一致",
-            "location": location,
+            "status": "一致",
+            "location": "合同金额条款",
             "detail": (
-                f"大写金额：{upper_value:,.2f} 元；小写金额：{lower_value:,.2f} 元"
-                + ("" if _amount_has_currency_symbol(lower_raw) else "（小写未带 ¥/￥ 符号）")
+                f"大写金额：{upper[1]:,.2f} 元；小写金额：{lower[1]:,.2f} 元"
+                + ("" if _amount_has_currency_symbol(lower[0]) else "（小写未带 ¥/￥ 符号）")
+            ),
+        }
+
+    if uppers and lowers and all(upper[1] is not None for upper in uppers):
+        if len(uppers) == 1 and len(lowers) == 1:
+            return {
+                "item": "金额大小写",
+                "status": "不一致",
+                "location": "合同金额条款",
+                "detail": (
+                    f"大写金额：{upper_value:,.2f} 元；小写金额：{lower_value:,.2f} 元"
+                    + ("" if _amount_has_currency_symbol(lower_raw) else "（小写未带 ¥/￥ 符号）")
+                ),
+            }
+        upper_list = "、".join(f"{item[1]:,.2f}" for item in uppers if item[1] is not None)
+        lower_list = "、".join(f"{item[1]:,.2f}" for item in lowers)
+        return {
+            "item": "金额大小写",
+            "status": "需人工确认",
+            "location": "合同金额条款",
+            "detail": (
+                f"找到多组大写金额（{upper_list} 元）和小写金额（{lower_list} 元），"
+                "无法确认哪一组是同一笔总价；请人工核对大小写是否对应"
             ),
         }
 
@@ -226,35 +342,79 @@ def _clean_party_name(name: str) -> str:
     name = re.split(r"代表签字|签字|盖章|签章|[＿_]{2,}", name)[0]
     name = re.sub(r"（.*?）|\(.*?\)", "", name)
     # 去掉“（盖章）”被拆开后残留的半边括号，避免“公司名（”和“公司名”被判不一致。
-    name = re.sub(r"[，,。；;、|＿_－\-\s（）()]", "", name)
+    name = re.sub(r"[，,。；;、|＿_－\-\s（）()：:]", "", name)
     return name.strip()
+
+
+def _party_segments(line: str) -> list[tuple[str, str, str]]:
+    """把“甲方：A 乙方：B”这类同一行写双方拆成多段，避免把乙方名称并进甲方。"""
+    pieces = re.split(r"(?=(?:甲方|乙方)\s*(?:[（(]|[：:]))", line)
+    segments = []
+    for piece in pieces:
+        match = PARTY_LINE_RE.match(piece.strip())
+        if not match:
+            continue
+        segments.append((match.group(1), match.group(2) or "", match.group(3) or ""))
+    return segments
+
+
+def _looks_like_party_name(line: str) -> bool:
+    if not line or len(line) > 80:
+        return False
+    if PARTY_LINE_RE.match(line):
+        return False
+    if any(hint in line for hint in SIGNATURE_HINTS):
+        return False
+    if re.match(r"^第\s*[一二三四五六七八九十百零〇0-9]+\s*条", line):
+        return False
+    if re.search(r"合同|协议|日期|年\s*月\s*日|签订|盖章|签字", line):
+        return False
+    return bool(re.search(r"[\u4e00-\u9fffA-Za-z0-9]", line))
 
 
 def check_party_names(blocks: list[dict]) -> dict:
     """核对合同开头甲乙方名称与签章处名称是否一致。"""
     headers: dict[str, str] = {}
     signatures: dict[str, str] = {}
+    pending: dict[str, bool] = {}
 
     for block in blocks:
-        for line in str(block.get("text", "") or "").split("\n"):
-            line = line.strip().strip("　")
+        is_sign_block = str(block.get("title", "")).strip() == "签署页"
+        for raw_line in str(block.get("text", "") or "").split("\n"):
+            line = raw_line.strip().strip("　")
             if not line:
                 continue
-            match = PARTY_LINE_RE.match(line)
-            if not match:
+
+            segments = _party_segments(line)
+            if not segments:
+                # “甲方：”独占一行时，名称常写在下一行；在签署页里则视为签章处名称。
+                if pending and _looks_like_party_name(line):
+                    name = _clean_party_name(line)
+                    for party, as_signature in list(pending.items()):
+                        if not name:
+                            break
+                        if as_signature:
+                            signatures.setdefault(party, name)
+                        else:
+                            headers.setdefault(party, name)
+                    pending.clear()
                 continue
 
-            party, label, rest = match.group(1), match.group(2) or "", match.group(3) or ""
-            name = _clean_party_name(rest)
-            if not name:
-                continue
-
-            label_text = label + line
-            if any(hint in label_text for hint in SIGNATURE_HINTS):
-                signatures.setdefault(party, name)
-            elif party not in headers:
-                # 非签章行、首次出现即视为合同开头的甲乙方名称；兼容“甲方（委托方）”“乙方（服务方）”等写法。
-                headers[party] = name
+            for party, label, rest in segments:
+                name = _clean_party_name(rest)
+                label_text = label + rest
+                as_signature = is_sign_block or any(
+                    hint in label_text for hint in SIGNATURE_HINTS
+                )
+                if not name:
+                    pending[party] = as_signature
+                    continue
+                pending.pop(party, None)
+                if as_signature:
+                    signatures.setdefault(party, name)
+                elif party not in headers:
+                    # 非签章行、首次出现即视为合同开头的甲乙方名称；兼容“甲方（委托方）”“乙方（服务方）”等写法。
+                    headers[party] = name
 
     details = []
     all_same = True
@@ -289,7 +449,7 @@ def check_party_names(blocks: list[dict]) -> dict:
 
 TAX_BLOCK_WORDS = ("发票", "税率", "增值税", "含税", "不含税", "价税")
 SPECIAL_INVOICE_RE = re.compile(r"增值税\s*专用\s*发票")
-INCLUSIVE_RE = re.compile(r"含税|含\s*\d+(?:\.\d+)?\s*%\s*增值税|价税合计|税率\s*\d+(?:\.\d+)?\s*%")
+INCLUSIVE_RE = re.compile(r"含税|价税合计")
 EXCLUSIVE_RE = re.compile(r"不含税|未含税|税额另计|另计税额")
 
 
@@ -391,6 +551,34 @@ def check_tax(blocks: list[dict]) -> dict:
             best_result = result
 
     if best_result is not None:
+        # 同一份合同可能在一条写“不含税”、另一条写“含税/税率”。不能只取证据最强的一条
+        # 就判“已明确/已推断”，否则会掩盖互相矛盾的税务约定。
+        exclusive_blocks = [
+            block for block in blocks if EXCLUSIVE_RE.search(str(block.get("text", "") or ""))
+        ]
+        if exclusive_blocks:
+            exclusive_ids = {id(item) for item in exclusive_blocks}
+            has_contrary_evidence = any(
+                id(block) not in exclusive_ids
+                and (
+                    _find_tax_rate(str(block.get("text", "") or "")) is not None
+                    or bool(re.search(r"含税|价税合计", str(block.get("text", "") or "")))
+                )
+                for block in blocks
+            )
+            if has_contrary_evidence and best_result["status"] in ("已明确", "已推断"):
+                locations = "、".join(
+                    str(block.get("title", "") or "未命名条款") for block in exclusive_blocks
+                )
+                return {
+                    "item": "含税税率",
+                    "status": "需人工确认",
+                    "location": locations,
+                    "detail": (
+                        "合同同时出现“不含税/税额另计”和含税或税率表述，"
+                        f"当前最强证据为“{best_result['status']}”，但税务口径互相矛盾，需人工确认"
+                    ),
+                }
         return best_result
 
     return {

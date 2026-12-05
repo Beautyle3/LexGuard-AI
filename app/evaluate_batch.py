@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from parse import load_docx, split_clauses
-from payment_review import CLAUSE_PAYMENT, classify_clause, review_clause
+from payment_review import CLAUSE_PAYMENT, classify_clause_types, review_clause
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,24 +51,21 @@ def expected_level(filename: str, labels: dict[str, dict]) -> str:
     return str(item.get("expected_level", "")).strip()
 
 
-def pick_payment_block(blocks: list[dict]) -> dict | None:
-    """测试集每份合同只有一个付款主条款，优先取含预付/尾款的付款条款。"""
+def pick_payment_blocks(blocks: list[dict]) -> list[dict]:
+    """与页面一致：按文档顺序取前 3 条付款条款，避免评估与产品口径不同。"""
     candidates = [
-        (block, classify_clause(block))
-        for block in blocks
-        if classify_clause(block) is not None
+        block for block in blocks if CLAUSE_PAYMENT in classify_clause_types(block)
     ]
-    preferred = [
-        block
-        for block, clause_type in candidates
-        if clause_type == CLAUSE_PAYMENT
-        and ("预付" in block.get("text", "") or "尾款" in block.get("text", ""))
-    ]
-    if preferred:
-        return preferred[0]
-    if candidates:
-        return candidates[0][0]
-    return None
+    return candidates[:3]
+
+
+LEVEL_PRIORITY = {"高风险": 3, "可谈点": 2, "需人工确认": 1, "无风险": 0}
+
+
+def aggregate_level(levels: list[str]) -> str:
+    if not levels:
+        return "需人工确认"
+    return max(levels, key=lambda level: LEVEL_PRIORITY.get(level, -1))
 
 
 def main() -> int:
@@ -97,8 +94,8 @@ def main() -> int:
 
     for index, path in enumerate(files, 1):
         blocks = split_clauses(load_docx(str(path)))
-        block = pick_payment_block(blocks)
-        if block is None:
+        payment_blocks = pick_payment_blocks(blocks)
+        if not payment_blocks:
             rows.append({
                 "file": path.name,
                 "expected": expected_level(path.name, labels),
@@ -112,28 +109,47 @@ def main() -> int:
             continue
 
         print(f"[{index}/{len(files)}] 正在审查 {path.name} ...", flush=True)
-        result = review_clause(block, blocks, CLAUSE_PAYMENT)
-        time.sleep(1)
-        actual = result.get("risk_level", "需人工确认")
+        results: list[dict] = []
+        for block in payment_blocks:
+            try:
+                results.append(review_clause(block, blocks, CLAUSE_PAYMENT))
+            except Exception as exc:  # 单条失败不中断整份合同
+                results.append({
+                    "risk_level": "需人工确认",
+                    "risk_title": "付款条款审查异常",
+                    "location": block.get("title", ""),
+                    "ai_error": str(exc),
+                    "text_warnings": [],
+                    "replacement_text": "",
+                })
+            time.sleep(1)
+        actual = aggregate_level([result.get("risk_level", "需人工确认") for result in results])
+        worst = max(
+            results,
+            key=lambda result: LEVEL_PRIORITY.get(result.get("risk_level", ""), -1),
+        )
         expected = expected_level(path.name, labels)
-        warnings = result.get("text_warnings", [])
+        warnings = [warning for result in results for warning in result.get("text_warnings", [])]
         rows.append({
             "file": path.name,
             "expected": expected,
             "actual": actual,
             "match": "是" if actual == expected else "否",
-            "risk_title": result.get("risk_title", ""),
+            "risk_title": worst.get("risk_title", ""),
             "warning_count": len(warnings),
-            "replacement_chars": len(str(result.get("replacement_text", "") or "")),
+            "replacement_chars": max(
+                len(str(result.get("replacement_text", "") or "")) for result in results
+            ),
         })
         details.append({
             "file": path.name,
             "expected": expected,
-            **result,
+            **worst,
+            "reviews": results,
         })
         print(
             f"[{index}/{len(files)}] {path.name} -> {actual}"
-            f"（预期 {expected}，警告 {len(warnings)} 条）"
+            f"（预期 {expected}，审查 {len(results)} 条，警告 {len(warnings)} 条）"
         )
 
     JSON_PATH.write_text(
@@ -184,7 +200,7 @@ def main() -> int:
             "false_positive_rate": ratio(fp, fp + tn),
         },
         "clean_contract_false_positive": clean_fp,
-        "labels_path": str(LABELS_PATH),
+        "labels_path": LABELS_PATH.relative_to(ROOT).as_posix(),
     }
     METRICS_PATH.write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2),

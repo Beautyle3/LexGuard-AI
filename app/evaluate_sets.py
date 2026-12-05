@@ -177,7 +177,7 @@ def run_set(name: str) -> dict[str, Any]:
     result = metrics(rows)
     result.update({
         "set": name,
-        "labels_path": str(directory / "labels.json"),
+        "labels_path": (directory / "labels.json").relative_to(ROOT).as_posix(),
         "contracts": len(rows),
     })
     (directory / "evaluation_results.json").write_text(

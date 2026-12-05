@@ -275,7 +275,8 @@
             <div class="detail-top">
               <div>
                 <span class="tag tag-high" id="detail-level">高风险</span>
-                <h2 id="detail-title">发货前付清全部货款</h2>
+                <span class="tag tag-neutral" id="detail-clause-type">付款</span>
+                <h2 id="detail-title">全部货款押后，验收后 60 日才付 90%</h2>
               </div>
               <span class="mono muted" id="detail-location">第七条 付款方式</span>
             </div>
@@ -287,13 +288,13 @@
             </div>
 
             <div class="detail-section">
-              <div class="detail-label">问题</div>
-              <p id="detail-problem"></p>
+              <div class="detail-label">问题与依据</div>
+              <p id="detail-reason"></p>
             </div>
 
             <div class="detail-section">
-              <div class="detail-label">依据</div>
-              <p id="detail-basis"></p>
+              <div class="detail-label">建议</div>
+              <p id="detail-suggestion"></p>
             </div>
 
             <div class="detail-section">
@@ -388,18 +389,8 @@
               <span class="compare-index">01</span>
               <div><h2>乙方 · 供方视角</h2><p>关注货款能否收回、验收是否被拖延。</p></div>
             </div>
-            <div class="compare-metrics">
-              <div><strong class="ink-danger">3</strong><span>高风险</span></div>
-              <div><strong class="ink-warning">2</strong><span>可谈点</span></div>
-              <div><strong>0</strong><span>对我方有利</span></div>
-            </div>
-            <ul class="compare-list">
-              <li><span class="tag tag-high">高</span>发货前付清全部货款</li>
-              <li><span class="tag tag-high">高</span>验收期仅 2 个工作日</li>
-              <li><span class="tag tag-high">高</span>乙方逾期交货违约金过低</li>
-              <li><span class="tag tag-mid">谈</span>尾款验收后 60 日</li>
-              <li><span class="tag tag-mid">谈</span>质保期仅 6 个月</li>
-            </ul>
+            <div class="compare-metrics" data-compare-metrics="seller"></div>
+            <ul class="compare-list" data-compare-list="seller"></ul>
             <p class="compare-note">供货方最怕：货交了，钱还远；验收被拖，尾款跟着拖。</p>
           </article>
 
@@ -408,18 +399,8 @@
               <span class="compare-index">02</span>
               <div><h2>甲方 · 采购方视角</h2><p>关注货能否到、验收能否拒、责任是否对等。</p></div>
             </div>
-            <div class="compare-metrics">
-              <div><strong class="ink-danger">3</strong><span>高风险</span></div>
-              <div><strong class="ink-warning">1</strong><span>可谈点</span></div>
-              <div><strong>1</strong><span>对我方有利</span></div>
-            </div>
-            <ul class="compare-list">
-              <li><span class="tag tag-high">高</span>预付款 50% 且发货前付清</li>
-              <li><span class="tag tag-high">高</span>验收期仅 2 个工作日</li>
-              <li><span class="tag tag-high">高</span>乙方逾期交货违约金过低</li>
-              <li><span class="tag tag-mid">谈</span>质保期仅 6 个月</li>
-              <li><span class="tag tag-neutral">利</span>尾款验收后 60 日，对我方有利</li>
-            </ul>
+            <div class="compare-metrics" data-compare-metrics="buyer"></div>
+            <ul class="compare-list" data-compare-list="buyer"></ul>
             <p class="compare-note">采购方最怕：钱先付了，货不对；验收期太短，失去拒收筹码。</p>
           </article>
         </div>
@@ -449,8 +430,8 @@
         <div class="clean-banner reveal delay-1">
           <div class="clean-mark"><svg class="icon icon-24"><use href="#i-doc"></use></svg></div>
           <div>
-            <strong>设备采购合同_干净示例.docx</strong>
-            <span>14 个条款块 · 乙方（供方）视角 · 本轮未识别出高风险</span>
+            <strong id="clean-file-name">设备采购合同_干净示例.docx</strong>
+            <span id="clean-file-meta">14 个条款块 · 乙方（供方）视角 · 本轮未识别出高风险</span>
           </div>
           <span class="tag tag-neutral">仍需人工复核</span>
         </div>
@@ -459,12 +440,12 @@
           <div class="panel reveal delay-2">
             <div class="panel-head"><span class="panel-kicker">审查结果</span><span class="micro">不是审核通过</span></div>
             <div class="clean-metrics">
-              <div><strong>0</strong><span>高风险</span></div>
-              <div><strong>0</strong><span>可谈点</span></div>
-              <div><strong>3/3</strong><span>机械核对一致</span></div>
+              <div><strong id="clean-high">0</strong><span>高风险</span></div>
+              <div><strong id="clean-talk">0</strong><span>可谈点</span></div>
+              <div><strong id="clean-mechanics">3/3</strong><span>机械核对一致</span></div>
             </div>
             <div class="clean-copy">
-              <p>本轮检查了付款、交付验收、违约责任三类条款，未识别出需要优先处理的高风险。</p>
+              <p id="clean-summary">本轮检查了付款、交付验收、违约责任三类条款，未识别出需要优先处理的高风险。</p>
               <p class="strong-line">这只代表“本次检查范围内未发现高风险”，不代表合同没有其他风险，也不代表可以签署。</p>
             </div>
           </div>

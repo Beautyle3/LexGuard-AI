@@ -416,7 +416,7 @@ h1 {
 .compare-index { font-family: var(--mono); font-size: 10px; color: var(--text-sub); padding-top: 4px; }
 .compare-head h2 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0 0 4px; }
 .compare-head p { margin: 0; font-size: 11px; color: var(--text-sub); line-height: 1.6; }
-.compare-metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.compare-metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 18px 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
 .compare-metrics div { padding: 12px 0; text-align: center; border-right: 1px solid var(--hairline); }
 .compare-metrics div:last-child { border-right: 0; }
 .compare-metrics strong { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; font-weight: 600; }

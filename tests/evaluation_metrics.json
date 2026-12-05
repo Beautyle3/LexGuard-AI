@@ -11,5 +11,5 @@
     "false_positive_rate": 0.0
   },
   "clean_contract_false_positive": 0,
-  "labels_path": "E:\\德院\\大四\\bduan\\LexGuard-AI\\tests\\labels.json"
+  "labels_path": "tests/labels.json"
 }
