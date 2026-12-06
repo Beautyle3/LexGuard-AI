@@ -8,7 +8,7 @@
 
 要求：
 - 对应目录下必须有已确认的 labels.json；
-- 环境变量 DASHSCOPE_API_KEY 必须可用；
+- 环境变量 SILICONFLOW_API_KEY（优先）或 ZHIPUAI_API_KEY 任一可用；
 - 未确认标注、缺 Key 时直接退出，不生成假指标。
 """
 
@@ -97,6 +97,11 @@ def review_one(path: Path, clause_type: str, party: str) -> tuple[str, list[dict
             "risk_level": result.get("risk_level", "需人工确认"),
             "risk_title": result.get("risk_title", ""),
             "reason": result.get("reason", ""),
+            "suggestion": result.get("suggestion", ""),
+            "replacement_text": result.get("replacement_text", ""),
+            "fallback_plan": result.get("fallback_plan", ""),
+            "incomplete_fields": result.get("incomplete_fields", []),
+            "conflict_note": result.get("conflict_note", ""),
             "text_warnings": result.get("text_warnings", []),
             "ai_error": result.get("ai_error", ""),
         })
@@ -218,8 +223,11 @@ def main() -> int:
     parser.add_argument("--set", choices=[*SETS, "all"], required=True)
     options = parser.parse_args()
 
-    if not os.environ.get("DASHSCOPE_API_KEY", "").strip():
-        print("未设置 DASHSCOPE_API_KEY，无法跑真实模型。")
+    if not (
+        os.environ.get("ZHIPUAI_API_KEY", "").strip()
+        or os.environ.get("SILICONFLOW_API_KEY", "").strip()
+    ):
+        print("未设置模型 API Key（ZHIPUAI_API_KEY 或 SILICONFLOW_API_KEY），无法跑真实模型。")
         return 1
 
     names = list(SETS) if options.set == "all" else [options.set]

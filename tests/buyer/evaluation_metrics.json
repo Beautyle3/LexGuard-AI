@@ -1,16 +1,16 @@
 {
   "total": 10,
-  "accuracy": 0.6,
+  "accuracy": 0.7,
   "high_risk": {
-    "tp": 5,
-    "fp": 0,
-    "fn": 1,
-    "tn": 4,
-    "precision": 1.0,
-    "recall": 0.8333,
-    "false_positive_rate": 0.0
+    "tp": 6,
+    "fp": 3,
+    "fn": 0,
+    "tn": 1,
+    "precision": 0.6667,
+    "recall": 1.0,
+    "false_positive_rate": 0.75
   },
   "set": "buyer",
-  "labels_path": "E:\\德院\\大四\\bduan\\LexGuard-AI\\tests\\buyer\\labels.json",
+  "labels_path": "tests/buyer/labels.json",
   "contracts": 10
 }

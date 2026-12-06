@@ -406,7 +406,10 @@ def test_party_no_key_fallback() -> tuple[str, bool, str]:
     """无 Key 时：乙方仍保留规则高风险；甲方不能冒充已判断，必须转人工确认。"""
     import os
 
-    saved = os.environ.pop("DASHSCOPE_API_KEY", None)
+    saved = {
+        name: os.environ.pop(name, None)
+        for name in ("ZHIPUAI_API_KEY", "SILICONFLOW_API_KEY")
+    }
     try:
         main_block = {"title": "第七条 付款方式", "text": "合同签订后支付预付款。验收合格后90日内支付尾款。"}
         acceptance_block = {
@@ -417,8 +420,9 @@ def test_party_no_key_fallback() -> tuple[str, bool, str]:
         seller = pr.review_payment_clause(main_block, blocks, party=pr.PARTY_SELLER)
         buyer = pr.review_payment_clause(main_block, blocks, party=pr.PARTY_BUYER)
     finally:
-        if saved is not None:
-            os.environ["DASHSCOPE_API_KEY"] = saved
+        for name, value in saved.items():
+            if value is not None:
+                os.environ[name] = value
 
     ok_seller = seller["risk_level"] == "高风险" and bool(seller.get("ai_error"))
     ok_buyer = buyer["risk_level"] == "需人工确认" and bool(buyer.get("ai_error"))
@@ -537,7 +541,8 @@ def test_dedupe_reviews() -> tuple[str, bool, str]:
 def test_error_category() -> tuple[str, bool, str]:
     """异常状态区把技术错误归成用户能看懂的分类。"""
     cases = {
-        "未设置 DASHSCOPE_API_KEY 环境变量": "AI 服务未配置",
+        "未设置 SILICONFLOW_API_KEY 环境变量": "AI 服务未配置",
+        "未设置模型 API Key（已查找 ZHIPUAI_API_KEY、SILICONFLOW_API_KEY）": "AI 服务未配置",
         "模型接口连接失败：timed out": "模型响应超时",
         "模型接口 HTTP 500：内部错误": "模型接口返回错误",
         "模型接口连接失败：refused": "模型接口连接失败",
@@ -626,7 +631,7 @@ def test_review_acceptance_uses_main_block_status() -> tuple[str, bool, str]:
         },
         ensure_ascii=False,
     )
-    with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-key"}):
+    with patch.dict(os.environ, {"SILICONFLOW_API_KEY": "test-key"}):
         with patch.object(pr, "_call_model", return_value=model_json):
             result = pr._review_judgement_clause(
                 main, [main, other], pr.CLAUSE_ACCEPTANCE
@@ -656,7 +661,7 @@ def test_non_retryable_401_no_retry() -> tuple[str, bool, str]:
         calls["n"] += 1
         raise pr.NonRetryableModelError("模型接口 HTTP 401：invalid_api_key")
 
-    with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-key"}):
+    with patch.dict(os.environ, {"SILICONFLOW_API_KEY": "test-key"}):
         with patch.object(pr, "_call_model", side_effect=fake_call):
             result = pr.review_payment_clause(main, [main, acceptance], max_retries=3)
     ok_calls = calls["n"] == 1
@@ -1014,7 +1019,7 @@ def test_seller_model_high_not_discarded() -> tuple[str, bool, str]:
         "replacement_text": "",
         "fallback_plan": "",
     }
-    with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-key"}, clear=False):
+    with patch.dict(os.environ, {"SILICONFLOW_API_KEY": "test-key"}, clear=False):
         with patch.object(pr, "_call_model", return_value=json.dumps(model, ensure_ascii=False)):
             result = pr.review_payment_clause(main, [main, acceptance], party=pr.PARTY_SELLER)
     passed = (
@@ -1164,6 +1169,103 @@ def test_seller_cannot_reduce_buyer_late_penalty() -> tuple[str, bool, str]:
     return _check("乙方退让不得降低甲方逾期付款违约金", passed, detail)
 
 
+def test_risk_missing_action_fields_downgraded() -> tuple[str, bool, str]:
+    """高风险/可谈点缺少建议、替换文本、退让方案时，必须转人工确认。"""
+    incomplete = {
+        "risk_level": "高风险",
+        "risk_title": "尾款账期过长",
+        "reason": "尾款账期超过60日。",
+        "suggestion": "",
+        "replacement_text": "",
+        "fallback_plan": "",
+    }
+    complete = {
+        "risk_level": "高风险",
+        "risk_title": "尾款账期过长",
+        "reason": "尾款账期超过60日。",
+        "suggestion": "缩短至30日内。",
+        "replacement_text": "将第三条修改为验收合格后30日内支付尾款。",
+        "fallback_plan": "对方坚持长账期时，要求提高预付款或提供担保。",
+    }
+    no_risk = {
+        "risk_level": "无风险",
+        "risk_title": "付款期限明确",
+        "reason": "预付款和尾款都有明确期限。",
+        "suggestion": "",
+        "replacement_text": "",
+        "fallback_plan": "",
+    }
+    downgraded = pr._enforce_action_fields(dict(incomplete))
+    kept = pr._enforce_action_fields(dict(complete))
+    kept_no_risk = pr._enforce_action_fields(dict(no_risk))
+    passed = (
+        downgraded["risk_level"] == "需人工确认"
+        and "replacement_text" in downgraded.get("incomplete_fields", [])
+        and kept["risk_level"] == "高风险"
+        and kept_no_risk["risk_level"] == "无风险"
+    )
+    detail = (
+        f"缺失→{downgraded['risk_level']}；完整→{kept['risk_level']}；"
+        f"无风险→{kept_no_risk['risk_level']}"
+    )
+    return _check("风险条缺少可执行字段时转人工确认", passed, detail)
+
+
+def test_siliconflow_preferred_when_both_keys_set() -> tuple[str, bool, str]:
+    """两个 Key 都存在时，优先硅基流动，避免误用智谱。"""
+    with patch.dict(
+        os.environ,
+        {"SILICONFLOW_API_KEY": "test-sf", "ZHIPUAI_API_KEY": "test-zp"},
+        clear=False,
+    ):
+        provider, error = pr.resolve_provider()
+    passed = (
+        provider is not None
+        and provider.env_key == "SILICONFLOW_API_KEY"
+        and "硅基流动" in provider.label
+        and not error
+    )
+    detail = f"选中={provider.label if provider else error}"
+    return _check("两个 Key 同时存在时优先硅基流动", passed, detail)
+
+
+def test_payment_tail_numeric_overread_uses_rule() -> tuple[str, bool, str]:
+    """模型把30日误读成“超过60日”时，付款等级以程序规则为准。"""
+    main = {
+        "title": "第三条 付款方式",
+        "text": "合同签订后5日内支付预付款30%，验收合格后30日内支付尾款。",
+    }
+    acceptance = {
+        "title": "第四条 验收",
+        "text": "甲方应在货物送达后5个工作日内完成验收，逾期未提出书面异议，视为验收合格。",
+    }
+    model = {
+        "risk_level": "高风险",
+        "risk_title": "尾款账期超过60日",
+        "reason": "尾款在验收合格后30日内支付，超过60日账期。",
+        "suggestion": "缩短账期。",
+        "replacement_text": "将第三条修改为验收合格后30日内支付尾款。",
+        "fallback_plan": "要求提高预付款比例。",
+    }
+    with patch.dict(os.environ, {"SILICONFLOW_API_KEY": "test-key"}, clear=False):
+        with patch.object(pr, "_call_model", return_value=json.dumps(model, ensure_ascii=False)):
+            result = pr.review_payment_clause(
+                main, [main, acceptance], party=pr.PARTY_SELLER
+            )
+    passed = (
+        result["risk_level"] == "无风险"
+        and "数值误读" in result.get("conflict_note", "")
+        and pr._model_overstates_tail_days(model, {"tail_days": 30})
+        and not pr._model_overstates_tail_days(model, {"tail_days": 90})
+    )
+    detail = (
+        f"最终={result['risk_level']}；冲突={result.get('conflict_note')}；"
+        f"30日误读={pr._model_overstates_tail_days(model, {'tail_days': 30})}；"
+        f"90日误读={pr._model_overstates_tail_days(model, {'tail_days': 90})}"
+    )
+    return _check("模型尾款数值误读时以程序规则为准", passed, detail)
+
+
 TESTS = [
     test_bug08_no_prepay_negative,
     test_bug08b_negative_prepay_no_title_claim,
@@ -1221,6 +1323,9 @@ TESTS = [
     test_clause_body_skips_duplicate_title_number,
     test_clause_body_penalty_reference_still_checked,
     test_seller_cannot_reduce_buyer_late_penalty,
+    test_risk_missing_action_fields_downgraded,
+    test_payment_tail_numeric_overread_uses_rule,
+    test_siliconflow_preferred_when_both_keys_set,
 ]
 
 

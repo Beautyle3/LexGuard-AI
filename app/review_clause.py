@@ -7,7 +7,7 @@
     python review_clause.py 测试合同.docx 第七条 --party buyer
 
 不传 --type 时按条款标题自动归类；不传 --party 时默认我方是乙方。
-Key 只从环境变量 DASHSCOPE_API_KEY 读取，不写入任何文件或输出。
+Key 只从环境变量读取（SILICONFLOW_API_KEY 优先，其次 ZHIPUAI_API_KEY），不写入任何文件或输出。
 """
 
 import argparse

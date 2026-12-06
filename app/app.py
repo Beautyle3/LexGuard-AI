@@ -12,6 +12,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from payment_review import (
     PARTY_SELLER,
     classify_clause_types,
     party_label,
+    resolve_provider,
     review_clause,
 )
 
@@ -454,8 +456,11 @@ def render_scope() -> None:
         "AI 辅助判断，不构成法律意见</div>",
         unsafe_allow_html=True,
     )
+    provider, _provider_error = resolve_provider()
+    model_text = provider.label if provider else "未配置模型 Key（语义审查将转人工确认）"
     st.markdown(
-        '<div class="lg-privacy">解析在本机完成后删除临时文件。点击“开始检查”后，'
+        f'<div class="lg-privacy">当前模型服务：{esc(model_text)}。'
+        "解析在本机完成后删除临时文件。点击“开始检查”后，"
         "上述三类条款及必要参考条款会发送给第三方模型服务；请勿上传涉密合同。</div>",
         unsafe_allow_html=True,
     )
@@ -608,7 +613,7 @@ def _error_category(message: object) -> str:
     """把技术错误归成用户能看懂的一类，不在异常区暴露原始接口细节。"""
     text = str(message or "")
     lower = text.lower()
-    if "未设置 dashscope_api_key" in lower:
+    if "未设置" in text and "api_key" in lower:
         return "AI 服务未配置"
     if "timed out" in lower or "超时" in text:
         return "模型响应超时"
@@ -664,8 +669,23 @@ def render_exception_status(result: dict) -> None:
         )
 
     st.caption(
-        "处理建议：未配置 Key 时先配置 DASHSCOPE_API_KEY；超时或连接失败可稍后重试；"
-        "仍失败时请人工审查上述条款。技术细节可展开对应条款卡片查看。"
+        "处理建议：未配置 Key 时先配置 SILICONFLOW_API_KEY（或 ZHIPUAI_API_KEY）；"
+        "超时或连接失败可稍后重试；仍失败时请人工审查上述条款。"
+        "技术细节可展开对应条款卡片查看。"
+    )
+
+
+def render_timings(result: dict) -> None:
+    """展示本次各阶段实测耗时；仅作参考，不宣称达到性能目标。"""
+    timings = result.get("timings")
+    if not timings:
+        return
+    st.markdown(
+        '<div class="lg-note"><div class="lg-note-title">本次耗时</div>'
+        f"解析 {timings.get('parse', 0)} 秒 · 机械核对 {timings.get('checks', 0)} 秒 · "
+        f"AI 审查 {timings.get('review', 0)} 秒 · 合计 {timings.get('total', 0)} 秒"
+        "（单份初筛目标 ≤3 分钟，此处为实测参考，不代表已达标）</div>",
+        unsafe_allow_html=True,
     )
 
 
@@ -1170,7 +1190,9 @@ def main() -> None:
         render_steps(steps_slot, ["active", "pending", "pending"])
 
         try:
+            started = time.perf_counter()
             paragraphs, page_text, total_chars, is_long_pdf = read_uploaded_file(uploaded_file)
+            parsed = time.perf_counter()
             render_steps(steps_slot, ["done", "active", "pending"])
 
             blocks = split_clauses(paragraphs)
@@ -1179,9 +1201,18 @@ def main() -> None:
                 check_party_names(blocks),
                 check_tax(blocks),
             ]
+            checked = time.perf_counter()
             render_steps(steps_slot, ["done", "done", "active"])
 
             reviews, reviewed_blocks, extra_reviews = run_clause_reviews(blocks, party)
+            finished = time.perf_counter()
+
+            timings = {
+                "parse": round(parsed - started, 2),
+                "checks": round(checked - parsed, 2),
+                "review": round(finished - checked, 2),
+                "total": round(finished - started, 2),
+            }
 
             st.session_state["analysis"] = {
                 "file_key": current_key,
@@ -1195,6 +1226,7 @@ def main() -> None:
                 "unreviewed_blocks": collect_unreviewed(blocks, reviewed_blocks),
                 "pdf_warning": is_long_pdf,
                 "extra_reviews": extra_reviews,
+                "timings": timings,
             }
             st.session_state["checked_key"] = current_key
             st.rerun()
@@ -1225,6 +1257,7 @@ def main() -> None:
 
     render_exception_status(result)
     render_summary(result)
+    render_timings(result)
     render_checks(result.get("checks", []))
     render_clause_reviews(result.get("clause_reviews", []))
 

@@ -1,6 +1,6 @@
 {
   "total": 10,
-  "accuracy": 0.9,
+  "accuracy": 0.8,
   "high_risk": {
     "tp": 6,
     "fp": 0,
@@ -11,6 +11,6 @@
     "false_positive_rate": 0.0
   },
   "set": "acceptance",
-  "labels_path": "E:\\德院\\大四\\bduan\\LexGuard-AI\\tests\\acceptance\\labels.json",
+  "labels_path": "tests/acceptance/labels.json",
   "contracts": 10
 }

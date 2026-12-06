@@ -1,18 +1,35 @@
-"""把 DASHSCOPE_API_KEY 写入 Windows 用户环境变量。
+"""把模型 API Key 写入 Windows 用户环境变量。
 
 只写环境变量，不写项目文件、不打印 Key。
 运行：
     python set_key.py
-然后粘贴 Key，按回车（输入不会显示）。
+会先问写入哪个服务，再粘贴 Key（输入不显示）：
+    1 = 硅基流动 SILICONFLOW_API_KEY（默认）
+    2 = 智谱 ZHIPUAI_API_KEY
 """
 
 import ctypes
 import getpass
 import winreg
 
+CHOICES = {
+    "1": "SILICONFLOW_API_KEY",
+    "2": "ZHIPUAI_API_KEY",
+}
+
 
 def main() -> int:
-    key = getpass.getpass("粘贴 DASHSCOPE_API_KEY（输入不显示）: ").strip()
+    choice = input(
+        "选择服务：1 硅基流动 SILICONFLOW_API_KEY（默认）/ 2 智谱 ZHIPUAI_API_KEY："
+    ).strip()
+    if not choice:
+        choice = "1"
+    env_name = CHOICES.get(choice)
+    if env_name is None:
+        print("无效选择，请输入 1 或 2。")
+        return 1
+
+    key = getpass.getpass(f"粘贴 {env_name}（输入不显示）: ").strip()
 
     if not key:
         print("没有输入，未写入。")
@@ -34,7 +51,7 @@ def main() -> int:
             0,
             winreg.KEY_SET_VALUE,
         ) as handle:
-            winreg.SetValueEx(handle, "DASHSCOPE_API_KEY", 0, winreg.REG_SZ, key)
+            winreg.SetValueEx(handle, env_name, 0, winreg.REG_SZ, key)
         ctypes.windll.user32.SendMessageTimeoutW(
             0xFFFF, 0x001A, 0, "Environment", 0, 1000, None
         )
@@ -42,8 +59,8 @@ def main() -> int:
         print(f"写入失败：{exc}")
         return 1
 
-    print(f"已写入用户环境变量，长度 {len(key)}。")
-    print("不用重启 Trae，下一步直接告诉我即可。")
+    print(f"已写入用户环境变量 {env_name}，长度 {len(key)}。")
+    print("需要新开终端或重启应用才会读到；已在运行的进程请重启后再用。")
     return 0
 
 

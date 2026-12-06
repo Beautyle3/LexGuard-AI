@@ -14,10 +14,9 @@ import re
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from typing import Any
 
-MODEL = "qwen3.8-27b"
-API_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
 MAX_CONTEXT_BLOCKS = 5
 MAX_CONTEXT_CHARS = 3000
 MAX_MERGE_CHARS = 20000
@@ -27,6 +26,43 @@ REQUEST_TIMEOUT = 45
 DEFAULT_MAX_ATTEMPTS = 2
 
 RISK_LEVELS = ("高风险", "可谈点", "无风险", "需人工确认")
+
+
+@dataclass(frozen=True)
+class ModelProvider:
+    """一个可用的模型服务：环境变量名、模型名、接口地址、展示名。"""
+
+    env_key: str
+    model: str
+    api_url: str
+    label: str
+
+
+# 优先硅基流动 Qwen2.5-7B（免费），其次智谱 GLM-4-Flash。
+# 两个 Key 都没配时统一转“需人工确认”，不编造结果。
+MODEL_PROVIDERS = (
+    ModelProvider(
+        env_key="SILICONFLOW_API_KEY",
+        model="Qwen/Qwen2.5-7B-Instruct",
+        api_url="https://api.siliconflow.cn/v1/chat/completions",
+        label="硅基流动 Qwen2.5-7B-Instruct",
+    ),
+    ModelProvider(
+        env_key="ZHIPUAI_API_KEY",
+        model="glm-4-flash",
+        api_url="https://open.bigmodel.cn/api/paas/v4/chat/completions",
+        label="智谱 GLM-4-Flash",
+    ),
+)
+
+
+def resolve_provider() -> tuple[ModelProvider | None, str]:
+    """按优先级返回已配置的模型服务；都没配时返回 (None, 说明文本)。"""
+    for provider in MODEL_PROVIDERS:
+        if os.environ.get(provider.env_key, "").strip():
+            return provider, ""
+    keys = "、".join(provider.env_key for provider in MODEL_PROVIDERS)
+    return None, f"未设置模型 API Key（已查找 {keys}）"
 
 CLAUSE_PAYMENT = "付款"
 CLAUSE_ACCEPTANCE = "验收"
@@ -108,7 +144,7 @@ _PAYMENT_PROMPT_TEMPLATE = """你是企业合同付款条款审查助手，服�
 [[RULE10]]
 11. 所有百分比必须写明基数。优先逐处写成“合同总价的X%”或“未付金额的X%”；尾款优先写成“合同总价的70%作为尾款”；禁止写“剩余X%的尾款”“剩余合同总价的70%”“预付款30%”这类没有基数或语序绕的写法。如果同一条款已经明确写“上述百分比均以合同总价为基数”，可以视为已写明基数。
 12. 不得声称原合同已经存在某个具体比例、金额或条款。原文没有写明的，必须写“增加”或“明确为”，不得写“从X提高至Y”。MVP 口径：任何字段都不得主动拟定具体的逾期违约金比例或赔偿金额（包括“明确为每日万分之X”“增加百分之X违约金”）。原文已有违约金标准的，只能引用原文；原文没有的，只能写“建议增加逾期付款违约金条款，具体比例由双方协商确定”，或改谈账期、预付款、保函/担保、验收期限。不能写“保留/沿用原有万分之几”。引用现有条款内容时，必须能在参考条款或主条款原文中找到；找不到就不得假设。引用“第X条”时，必须确认原文确有该条，且该条确实约定了所引用的内容。
-13. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串。
+13. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串；高风险或可谈点时，这三个字段必须全部为非空字符串，任一项为空视为不合格输出。
 14. 不要给出“可以签署”“审核通过”的结论。
 
 输出字段：
@@ -117,9 +153,9 @@ _PAYMENT_PROMPT_TEMPLATE = """你是企业合同付款条款审查助手，服�
   "risk_level": "高风险|可谈点|无风险|需人工确认",
   "risk_title": "简短标题",
   "reason": "必须引用主条款原文并说明判断依据",
-  "suggestion": "一句话建议",
-  "replacement_text": "完整替换条款；无风险时可为空",
-  "fallback_plan": "真实交换方案；无风险时可为空"
+  "suggestion": "一句话建议；高风险/可谈点必须非空",
+  "replacement_text": "完整替换条款；高风险/可谈点必须非空，无风险时可为空",
+  "fallback_plan": "真实交换方案；高风险/可谈点必须非空，无风险时可为空"
 }"""
 
 
@@ -182,7 +218,7 @@ _ACCEPTANCE_PROMPT_TEMPLATE = """你是企业合同交付验收条款审查助�
 12. 不得编造原文没有的比例、金额、期限或条款号；引用“第X条”时，必须确认原文确有该条，且该条确实约定了所引用的内容。
 13. MVP 不允许拟定具体违约金比例或赔偿金额。需要违约责任时，只能写“具体比例由双方协商确定”。
 [[RULE14]]
-15. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串。
+15. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串；高风险或可谈点时，这三个字段必须全部为非空字符串，任一项为空视为不合格输出。
 16. 不要给出“可以签署”“审核通过”的结论。
 
 输出字段：
@@ -191,9 +227,9 @@ _ACCEPTANCE_PROMPT_TEMPLATE = """你是企业合同交付验收条款审查助�
   "risk_level": "高风险|可谈点|无风险|需人工确认",
   "risk_title": "简短标题，必须具体说明风险类型，禁止只写“验收条款风险”",
   "reason": "必须引用主条款原文并说明判断依据",
-  "suggestion": "一句话建议",
-  "replacement_text": "完整替换条款；无风险时可为空",
-  "fallback_plan": "真实交换方案；无风险时可为空"
+  "suggestion": "一句话建议；高风险/可谈点必须非空",
+  "replacement_text": "完整替换条款；高风险/可谈点必须非空，无风险时可为空",
+  "fallback_plan": "真实交换方案；高风险/可谈点必须非空，无风险时可为空"
 }"""
 
 
@@ -236,7 +272,7 @@ _BREACH_PROMPT_TEMPLATE = """你是企业合同违约责任条款审查助手，
 9. 不得声称原合同已经存在某个具体比例、金额或条款。原文没有写明的，必须写“增加”或“明确为”，不得写“从X提高至Y”，也不得写“保留/沿用原有万分之几”。引用“第X条”时，必须确认原文确有该条且确实约定了所引用的内容。
 10. replacement_text 必须是完整的一整条条款（含条款标题和全部关键要素），不能只写修改片段；修改现有条款时必须写“将第X条修改为”。
 11. fallback_plan 必须是真实交换：写清对方得到什么、我方得到什么；不得无条件接受我方单方承担高额违约金，也不得在退让方案里提出新的数字比例或上限。
-12. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串。
+12. 无风险时，suggestion、replacement_text、fallback_plan 可以为空字符串；高风险或可谈点时，这三个字段必须全部为非空字符串，任一项为空视为不合格输出。
 13. 不要给出“可以签署”“审核通过”的结论。
 
 输出字段：
@@ -245,9 +281,9 @@ _BREACH_PROMPT_TEMPLATE = """你是企业合同违约责任条款审查助手，
   "risk_level": "高风险|可谈点|无风险|需人工确认",
   "risk_title": "简短标题，必须具体说明风险类型，禁止只写“违约条款风险”",
   "reason": "必须引用主条款原文并说明判断依据",
-  "suggestion": "一句话建议",
-  "replacement_text": "完整替换条款；无风险时可为空",
-  "fallback_plan": "真实交换方案；无风险时可为空"
+  "suggestion": "一句话建议；高风险/可谈点必须非空",
+  "replacement_text": "完整替换条款；高风险/可谈点必须非空，无风险时可为空",
+  "fallback_plan": "真实交换方案；高风险/可谈点必须非空，无风险时可为空"
 }"""
 
 
@@ -807,14 +843,14 @@ def _build_judgement_prompt(
 请只判断主条款的{clause_type}风险，按系统要求输出 JSON。"""
 
 
-def _post_chat(payload: dict[str, Any]) -> str:
-    api_key = os.environ.get("DASHSCOPE_API_KEY", "").strip()
+def _post_chat(payload: dict[str, Any], provider: ModelProvider) -> str:
+    api_key = os.environ.get(provider.env_key, "").strip()
     if not api_key:
-        raise RuntimeError("未设置 DASHSCOPE_API_KEY 环境变量")
+        raise RuntimeError(f"未设置 {provider.env_key} 环境变量")
 
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
-        API_URL,
+        provider.api_url,
         data=body,
         headers={
             "Authorization": f"Bearer {api_key}",
@@ -842,14 +878,39 @@ def _post_chat(payload: dict[str, Any]) -> str:
 
 
 def _call_model(messages: list[dict[str, str]]) -> str:
+    provider, error = resolve_provider()
+    if provider is None:
+        raise RuntimeError(error)
     payload = {
-        "model": MODEL,
+        "model": provider.model,
         "messages": messages,
         "temperature": 0,
         "max_tokens": 4096,
-        "enable_thinking": False,
     }
-    return _post_chat(payload)
+    return _post_chat(payload, provider)
+
+
+def _review_with_retry(
+    messages: list[dict[str, str]],
+    clause_type: str,
+    max_retries: int = DEFAULT_MAX_ATTEMPTS,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """统一模型调用策略：按条款类型解析输出；鉴权错误不重试，其余最多重试 max_retries 次。"""
+    provider, provider_error = resolve_provider()
+    if provider is None:
+        return None, provider_error
+    last_error: str | None = None
+    for attempt in range(max_retries):
+        try:
+            raw = _call_model(messages)
+            return _normalize_model_output(_parse_json_object(raw), clause_type), None
+        except NonRetryableModelError as exc:
+            return None, str(exc)
+        except Exception as exc:  # noqa: BLE001 - 对外统一转人工确认
+            last_error = str(exc)
+            if attempt < max_retries - 1:
+                time.sleep(2 * (attempt + 1))
+    return None, last_error
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -1348,6 +1409,58 @@ def _complete_model_text(
     return result, notes
 
 
+_ACTION_FIELD_LABELS = {
+    "risk_title": "风险标题",
+    "reason": "风险依据",
+    "suggestion": "建议",
+    "replacement_text": "替换文本",
+    "fallback_plan": "退让方案",
+}
+
+
+def _missing_action_fields(result: dict[str, Any]) -> list[str]:
+    return [
+        field
+        for field in _ACTION_FIELD_LABELS
+        if not str(result.get(field) or "").strip()
+    ]
+
+
+def _enforce_action_fields(result: dict[str, Any]) -> dict[str, Any]:
+    """高风险/可谈点缺少可执行字段时，按保守原则转人工确认。"""
+    if result.get("risk_level") not in ("高风险", "可谈点"):
+        return result
+    missing = _missing_action_fields(result)
+    if not missing:
+        return result
+    result.setdefault("model_risk_level", result.get("risk_level"))
+    result["risk_level"] = "需人工确认"
+    result["incomplete_fields"] = missing
+    labels = "、".join(_ACTION_FIELD_LABELS[field] for field in missing)
+    note = f"模型未提供{labels}，无法形成可执行风险卡，转人工确认。"
+    existing = str(result.get("conflict_note") or "").strip()
+    result["conflict_note"] = (existing + "；" if existing else "") + note
+    return result
+
+
+def _model_overstates_tail_days(
+    model_data: dict[str, Any], rules: dict[str, Any]
+) -> bool:
+    """模型声称的“超过X日”是否高于程序识别出的实际尾款账期。"""
+    tail_days = rules.get("tail_days")
+    if tail_days is None:
+        return False
+    text = " ".join(
+        str(model_data.get(field) or "")
+        for field in ("risk_title", "reason", "suggestion")
+    )
+    claims = [
+        int(number)
+        for number in re.findall(r"超过\s*(\d+)\s*个?\s*(?:工作日|日|天)", text)
+    ]
+    return any(tail_days <= claim for claim in claims)
+
+
 def review_payment_clause(
     main_block: dict[str, Any],
     all_blocks: list[dict[str, Any]],
@@ -1359,29 +1472,14 @@ def review_payment_clause(
     rules = apply_payment_rules(main_block, all_blocks, party)
     context_blocks = select_context_blocks(main_block, all_blocks)
 
-    model_data = None
-    last_error = None
-    if not os.environ.get("DASHSCOPE_API_KEY", "").strip():
-        last_error = "未设置 DASHSCOPE_API_KEY 环境变量"
-    else:
-        for attempt in range(max_retries):
-            try:
-                raw = _call_model([
-                    {"role": "system", "content": _payment_system_prompt(party)},
-                    {
-                        "role": "user",
-                        "content": _build_user_prompt(main_block, context_blocks, party),
-                    },
-                ])
-                model_data = _normalize_model_output(_parse_json_object(raw))
-                break
-            except NonRetryableModelError as exc:
-                last_error = exc
-                break
-            except Exception as exc:  # noqa: BLE001 - 对外统一转人工确认
-                last_error = exc
-                if attempt < max_retries - 1:
-                    time.sleep(2 * (attempt + 1))
+    messages = [
+        {"role": "system", "content": _payment_system_prompt(party)},
+        {
+            "role": "user",
+            "content": _build_user_prompt(main_block, context_blocks, party),
+        },
+    ]
+    model_data, last_error = _review_with_retry(messages, CLAUSE_PAYMENT, max_retries)
 
     base = {
         "location": _norm(main_block.get("title", "")) or "付款条款",
@@ -1484,18 +1582,41 @@ def review_payment_clause(
         final_level = rules["risk_level"]
         # 模型提示高风险代表它看到了程序规则没覆盖的风险（如付款节点早于交付）；
         # 不能因为规则判“可谈点/无风险”就丢掉模型的高风险结论。
+        # 但如果模型把实际账期误读成“超过60日”，则以程序识别值为准。
         if model_data["risk_level"] == "高风险" and final_level != "高风险":
-            final_level = "需人工确认"
-            base["conflict_note"] = (
-                "模型提示高风险，程序规则判"
-                f"{rules['risk_level']}，两者不一致，按保守原则转人工确认。"
-            )
+            if _model_overstates_tail_days(model_data, rules):
+                tail_label = rules.get("tail_display") or f"{rules['tail_days']}日"
+                base["conflict_note"] = (
+                    f"模型称尾款超过60日，但程序识别为{tail_label}，属于数值误读；"
+                    f"按程序规则判{rules['risk_level']}。"
+                )
+                if final_level == "无风险":
+                    model_data["risk_title"] = "付款期限与验收起算点明确"
+                    model_data["reason"] = (
+                        f"程序识别尾款账期为{tail_label}，未超过60日；"
+                        "模型称超过60日，属于数值误读，已按程序规则判无风险。"
+                    )
+                    model_data["suggestion"] = ""
+                    model_data["replacement_text"] = ""
+                    model_data["fallback_plan"] = ""
+                else:
+                    model_data["risk_title"] = "尾款账期偏长"
+                    model_data["reason"] = (
+                        f"程序识别尾款账期为{tail_label}，处于31至60日可谈区间；"
+                        "模型称超过60日，属于数值误读，已按程序规则判可谈点。"
+                    )
+            else:
+                final_level = "需人工确认"
+                base["conflict_note"] = (
+                    "模型提示高风险，程序规则判"
+                    f"{rules['risk_level']}，两者不一致，按保守原则转人工确认。"
+                )
 
     base.update(model_data)
     base["risk_level"] = final_level
     if final_level != model_data["risk_level"]:
         base["model_risk_level"] = model_data["risk_level"]
-    return base
+    return _enforce_action_fields(base)
 
 
 def _observation_note(
@@ -1539,32 +1660,16 @@ def _review_judgement_clause(
     party = normalize_party(party)
 
     context_blocks = select_context_blocks(main_block, all_blocks)
-    model_data = None
-    last_error = None
-
-    if not os.environ.get("DASHSCOPE_API_KEY", "").strip():
-        last_error = "未设置 DASHSCOPE_API_KEY 环境变量"
-    else:
-        for attempt in range(max_retries):
-            try:
-                raw = _call_model([
-                    {"role": "system", "content": _system_prompt(clause_type, party)},
-                    {
-                        "role": "user",
-                        "content": _build_judgement_prompt(
-                            main_block, context_blocks, clause_type, party
-                        ),
-                    },
-                ])
-                model_data = _normalize_model_output(_parse_json_object(raw), clause_type)
-                break
-            except NonRetryableModelError as exc:
-                last_error = exc
-                break
-            except Exception as exc:  # noqa: BLE001 - 对外统一转人工确认
-                last_error = exc
-                if attempt < max_retries - 1:
-                    time.sleep(2 * (attempt + 1))
+    messages = [
+        {"role": "system", "content": _system_prompt(clause_type, party)},
+        {
+            "role": "user",
+            "content": _build_judgement_prompt(
+                main_block, context_blocks, clause_type, party
+            ),
+        },
+    ]
+    model_data, last_error = _review_with_retry(messages, clause_type, max_retries)
 
     acceptance_status = (
         _acceptance_status(all_blocks, main_block)
@@ -1616,7 +1721,7 @@ def _review_judgement_clause(
         base["text_warnings"] = text_warnings
 
     base.update(model_data)
-    return base
+    return _enforce_action_fields(base)
 
 
 def merge_clause_blocks(

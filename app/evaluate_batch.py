@@ -1,7 +1,8 @@
 """批量跑付款条款测试集，输出真实模型结果与预期等级对照。
 
-运行前必须在当前 PowerShell 会话设置：
-    $env:DASHSCOPE_API_KEY="你的Key"
+运行前必须在当前 PowerShell 会话设置任一模型 Key：
+    $env:SILICONFLOW_API_KEY="你的Key"    # 硅基流动 Qwen2.5-7B（默认）
+    $env:ZHIPUAI_API_KEY="你的Key"        # 或智谱 GLM-4-Flash
 
 运行：
     python evaluate_batch.py
@@ -85,8 +86,11 @@ def main() -> int:
         print("以下合同缺少人工标注：" + "、".join(missing))
         return 1
 
-    if not os.environ.get("DASHSCOPE_API_KEY", "").strip():
-        print("未设置 DASHSCOPE_API_KEY，无法跑真实模型。请先设置后重试。")
+    if not (
+        os.environ.get("ZHIPUAI_API_KEY", "").strip()
+        or os.environ.get("SILICONFLOW_API_KEY", "").strip()
+    ):
+        print("未设置模型 API Key（ZHIPUAI_API_KEY 或 SILICONFLOW_API_KEY），无法跑真实模型。请先设置后重试。")
         return 1
 
     rows: list[dict] = []

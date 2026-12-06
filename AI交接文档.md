@@ -15,7 +15,7 @@
 - **只审三类条款**：付款、交付验收、违约责任。
 - **只做三项机械核对**：金额大小写、主体名称、含税及税率。
 - **当前能力**：DOCX / 文本型 PDF 上传 → 条款切块 → 三项机械核对 → 三类条款分类 → 付款程序规则 + 模型解释 → 验收/违约模型判断 → 模型文本审计 → Streamlit 风险卡。
-- **当前验证**：规则层 `rules_selftest.py` **56/56 通过**；模型文本审计 `audit_selftest.py` **5/5 通过**；2026-12-05 已用真实模型在内置浏览器中对 `app/测试合同.docx` 完成两次完整审查。
+- **当前验证**：规则层 `rules_selftest.py` **59/59 通过**；模型文本审计 `audit_selftest.py` **5/5 通过**；2026-12-05 已用真实模型在内置浏览器中对 `app/测试合同.docx` 完成两次完整审查。
 - **当前工作区**：有大量未提交改动，包括本次修复、原有文档改动和 `prototype/` 改动。**不要直接 `git add -A` 或覆盖，先 `git status` / `git diff` 逐项确认。**
 - **当前最准确的说法**：系统可运行，三类条款链路已跑通，规则层有回归测试；但真实合同验证、批量指标刷新、边界口径收敛、设计文档、论文与答辩材料仍未完成。
 
@@ -25,7 +25,7 @@
 
 以下规则优先级高于任何功能开发：
 
-1. API Key 只能从环境变量 `DASHSCOPE_API_KEY` 读取。**禁止写入代码、文档、日志、截图或回复。**
+1. API Key 只能从环境变量读取（`SILICONFLOW_API_KEY` 优先，其次 `SILICONFLOW_API_KEY`）。**禁止写入代码、文档、日志、截图或回复。**
 2. 合同正文会发送至第三方模型服务，**请勿上传涉密合同**。
 3. 仓库当前为公开，涉及真实合同前必须先改私有。
 4. 不要删除、覆盖或移动用户已有文件。修改前先读；重要改动先备份。
@@ -91,20 +91,20 @@ PyMuPDF==2.1
 
 ```bash
 cd "E:/德院/大四/bduan/LexGuard-AI/app"
-python set_key.py
+python set_key.py   # 交互选择写入 SILICONFLOW_API_KEY（硅基流动，默认）或 ZHIPUAI_API_KEY（智谱）
 ```
 
 设置后关闭并重新打开终端，再启动应用。临时设置方式：
 
 ```powershell
-$env:DASHSCOPE_API_KEY = "你的Key"
+$env:SILICONFLOW_API_KEY = "你的Key"
 python -m streamlit run app.py
 ```
 
 验证是否设置，不要打印 Key 本身：
 
 ```bash
-[ -n "$DASHSCOPE_API_KEY" ] && echo "已设置，长度 ${#DASHSCOPE_API_KEY}" || echo "未设置"
+[ -n "$SILICONFLOW_API_KEY" ] && echo "已设置，长度 ${#SILICONFLOW_API_KEY}" || echo "未设置"
 ```
 
 ### 3.3 启动应用
@@ -132,9 +132,9 @@ python -m streamlit run app.py
 | `app/review_clause.py` | 单条条款审查命令行 | 本次未改 |
 | `app/evaluate_batch.py` | 付款测试集批量评估 | 已改为最多 3 条付款条款、最严等级汇总 |
 | `app/evaluate_sets.py` | 验收、违约、甲方测试集批量评估 | 主要改为相对路径 |
-| `app/rules_selftest.py` | 规则层回归测试 | 当前 **56/56** |
+| `app/rules_selftest.py` | 规则层回归测试 | 当前 **59/59** |
 | `app/audit_selftest.py` | 模型文本审计回归测试 | 当前 **5/5** |
-| `app/set_key.py` | 把 Key 写入 Windows 用户环境变量 | 可用；写入后需新终端 |
+| `app/set_key.py` | 把 Key 写入 Windows 用户环境变量（可选智谱/硅基） | 可用；写入后需新终端 |
 | `requirements.txt` | 依赖版本锁定 | 已存在，未提交 |
 
 ### 4.2 测试与评估
@@ -274,7 +274,7 @@ python audit_selftest.py
 结果：
 
 - `py_compile`：通过。
-- `rules_selftest.py`：**56/56 条断言符合预期**。
+- `rules_selftest.py`：**59/59 条断言符合预期**。
 - `audit_selftest.py`：**5/5 组符合预期**。
 
 ### 7.2 解析样例
@@ -332,11 +332,27 @@ python parse_pdf.py
 
 高风险二分类：TP / FP / FN / TN = 21 / 1 / 2 / 16。
 
+### 8.1.1 2026-12-06 复测（当前代码）
+
+模型：硅基流动 `Qwen/Qwen2.5-7B-Instruct`（免费）。已加两项护栏：风险条缺少建议/替换文本/退让方案时降级为“需人工确认”；模型把尾款账期误读成“超过60日”时以程序规则为准。
+
+| 测试集 | 合同数 | 三分类准确率 | 高风险精确率 | 高风险召回率 | 高风险误报率 |
+|---|---:|---:|---:|---:|---:|
+| 付款（乙方） | 10 | 9/10 = 90% | 100% | 80% | 0% |
+| 验收（乙方） | 10 | 8/10 = 80% | 100% | 100% | 0% |
+| 违约（乙方） | 10 | 6/10 = 60% | 60% | 100% | 100% |
+| 甲方混合 | 10 | 7/10 = 70% | 66.7% | 100% | 75% |
+| **总体** | **40** | **30/40 = 75.0%** | **75.9%** | **95.7%** | **41.2%** |
+
+高风险二分类：TP / FP / FN / TN = 22 / 7 / 1 / 10。
+
+残留问题：违约 B07～B10、甲方 C03/C07/C10 仍被判高风险；验收 A07/A08 偏乐观；付款 03 因模型未给全建议/替换文本/退让方案，按护栏降级为需人工确认。
+
 ### 8.2 时效性警告
 
 - 上述指标全部来自 **40 份合成测试合同**，不是真实客户合同，不能当作真实合同准确率或行业数据。
 - 该评估早于 2026-12-05 的多项代码修改。**当前代码不应直接沿用这些数字作为最新评估结果。**
-- `tests/evaluation_metrics.json` 仍是付款 10 份、10/10 的旧输出，也没有反映“最多 3 条付款条款”的评估口径调整。
+- `tests/evaluation_metrics.json` 已更新为 2026-12-06 的付款 9/10 输出；四套结果仍全部来自合成合同。
 - 如果论文或答辩要引用指标，必须先重新运行评估脚本，并把结果文件、日期、代码版本一起记录。
 
 ---
@@ -411,7 +427,7 @@ python evaluate_sets.py --set all
 
 注意：
 
-- `evaluate_batch.py` 和 `evaluate_sets.py` 需要 `DASHSCOPE_API_KEY`。
+- `evaluate_batch.py` 和 `evaluate_sets.py` 需要 `SILICONFLOW_API_KEY` 或 `SILICONFLOW_API_KEY` 任一。
 - 评估脚本只读取 `confirmed: true` 的人工标注；未确认会拒绝计算。
 - 启动 Streamlit 的终端必须能读到 Key；已经运行的进程不会自动读取后来写入的环境变量。
 
